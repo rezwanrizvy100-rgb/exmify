@@ -3,6 +3,7 @@ import re
 
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
@@ -64,9 +65,17 @@ def login_view(request):
     except (ValueError, KeyError, TypeError):
         return JsonResponse({'error': 'Enter your Student ID and password.'}, status=400)
 
+    # Slow down password guessing: per student from one address, and per student overall.
+    keys = (f'login:{student_id.lower()}:{_client_ip(request)}'[:200], f'login:{student_id.lower()}'[:200])
+    if cache.get(keys[0], 0) >= 10 or cache.get(keys[1], 0) >= 50:
+        return JsonResponse({'error': 'Too many tries. Wait 15 minutes.'}, status=429)
+
     student = authenticate(request, username=student_id, password=password)
     if student is None:
+        for key in keys:
+            _count(key, 15 * 60)
         return JsonResponse({'error': 'Wrong Student ID or password.'}, status=400)
+    cache.delete(keys[0])
 
     login(request, student)
     return JsonResponse({'name': student.full_name})
@@ -187,11 +196,27 @@ def register_view(request):
     except ValidationError as error:
         return fail(' '.join(error.messages))
 
+    # Many students can share one mobile network address, so this is generous.
+    key = f'register:{_client_ip(request)}'[:200]
+    if cache.get(key, 0) >= 20:
+        return JsonResponse({'error': 'Too many new accounts from this network. Try later.'}, status=429)
+
     try:
         with transaction.atomic():
             student = Student.objects.create_user(student_id, password, full_name=full_name)
     except IntegrityError:
         return fail('That Student ID is already taken.')
 
+    _count(key, 60 * 60)
     login(request, student)
     return JsonResponse({'name': student.full_name}, status=201)
+
+
+def _client_ip(request):
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    return forwarded.split(',')[0].strip() or request.META.get('REMOTE_ADDR', '')
+
+
+def _count(key, seconds):
+    cache.add(key, 0, seconds)
+    cache.incr(key)

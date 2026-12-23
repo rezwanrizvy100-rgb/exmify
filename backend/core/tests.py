@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -8,6 +9,7 @@ from .models import Attempt, Exam, Option, Question, Student, Subject
 
 class ExamFlowTests(APITestCase):
     def setUp(self):
+        cache.clear()
         self.student = Student.objects.create_user('S1', 'pass-for-tests', full_name='One')
         subject = Subject.objects.create(code='physics-1', name='Physics 1st Paper')
         now = timezone.now()
@@ -93,3 +95,9 @@ class ExamFlowTests(APITestCase):
         self.assertEqual(self.register('s1').status_code, 400)
         self.assertEqual(self.register('NEW-2', '123').status_code, 400)
         self.assertFalse(Student.objects.filter(student_id='NEW-2').exists())
+
+    def test_repeated_wrong_passwords_are_blocked(self):
+        self.client.force_authenticate(None)
+        body = {'student_id': 'S1', 'password': 'wrong'}
+        codes = [self.client.post('/api/login/', body, format='json').status_code for _ in range(11)]
+        self.assertEqual(codes, [400] * 10 + [429])
