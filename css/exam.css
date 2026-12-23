@@ -1,0 +1,64 @@
+/* Exam page. Colours, buttons and navbar come from variables.css and components.css. */
+[hidden]{display:none!important}
+main svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{min-height:calc(100vh - 145px)}
+h1{font-size:30px;letter-spacing:-1px;line-height:1.25}
+h2{font-size:17px}
+.muted{color:var(--muted);font-size:13px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn-link{border-color:transparent;color:var(--muted)}
+
+.panel{max-width:520px;margin:auto;padding:40px 24px 60px}
+.panel>p,.panel>h2{margin-top:12px}
+.panel dl{margin:24px 0;border-top:1px solid var(--border)}
+.panel dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+.panel dt{color:var(--muted)}
+.panel dd{font-weight:600;text-align:right}
+.panel .score{font:800 44px 'Plus Jakarta Sans',sans-serif;margin-top:20px}
+.panel .actions{justify-content:flex-start;flex-wrap:wrap;margin-top:24px}
+
+.room{max-width:1150px;margin:auto;padding:0 24px 48px}
+.bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:16px;padding:14px 0;background:#fff;border-bottom:1px solid var(--border)}
+.bar-title{flex:1;min-width:0}
+.bar-title h1{font-size:19px;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.timer.low,.notice{color:#B42318}
+.notice{margin-top:16px;padding:10px 14px;border:1px solid #B42318;border-radius:var(--radius);font-size:14px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:40px;margin-top:24px;align-items:start}
+fieldset{border:0;min-width:0}
+legend{width:100%}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.stem{display:block;margin:10px 0 20px;font-size:17px;font-weight:500;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
+.option{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);font-size:15px;line-height:1.6;cursor:pointer;overflow-wrap:anywhere}
+.option:hover,.option:has(input:checked){background:var(--soft)}
+.option:has(input:checked){border-color:var(--blue)}
+.option input{width:17px;height:17px;margin-top:3px;flex:none;accent-color:var(--blue)}
+.steps{display:flex;justify-content:space-between;gap:8px;margin-top:20px}
+
+.palette{padding:16px;background:var(--soft);border:1px solid var(--border);border-radius:14px}
+.palette h2{margin-bottom:12px}
+.palette ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px;list-style:none}
+.palette button{width:100%;height:40px;font-size:13px;font-weight:600;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.palette button.done{background:var(--blue);border-color:var(--blue);color:#fff}
+.palette button[aria-current]{outline:2px solid var(--text);outline-offset:1px}
+.legend{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--muted)}
+.key{width:12px;height:12px;border:1px solid var(--border);border-radius:3px;background:#fff}
+.key.done{background:var(--blue);border-color:var(--blue)}
+.legend .key:not(:first-child){margin-left:10px}
+
+dialog{margin:auto;border:1px solid var(--border);border-radius:14px;padding:26px;width:min(400px,calc(100% - 32px));color:var(--text)}
+dialog::backdrop{background:#17203380}
+dialog p{font-size:14px;color:var(--muted);margin:10px 0 22px;line-height:1.7}
+.actions{display:flex;justify-content:flex-end;gap:10px}
+
+@media(max-width:760px){
+  .grid{grid-template-columns:minmax(0,1fr);gap:24px}
+  .room{padding:0 16px 32px}
+  .nav-inner{height:68px;padding:0 16px}
+  .bar{flex-wrap:wrap;gap:10px}
+  .bar-title{flex-basis:100%}
+  .bar .timer{flex:1}
+}

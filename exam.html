@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam | EXMIFY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/exam.css">
+</head>
+<body>
+<header class="navbar"><div class="nav-inner">
+  <a href="index.html" class="logo" aria-label="EXMIFY home">
+    <span class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="m9 8 2 2 4-4"/></svg></span>
+    EXMIFY
+  </a>
+  <span class="batch">HSC BATCH 2028</span>
+</div></header>
+  <!-- Loading, "Start Exam?", results and errors -->
+  <main id="panel" class="panel" aria-live="polite">
+    <p class="muted">Loading exam…</p>
+    <noscript><p>Please turn on JavaScript to take the exam.</p></noscript>
+  </main>
+
+  <main id="room" class="room" hidden>
+    <div class="bar">
+      <div class="bar-title">
+        <h1 id="title"></h1>
+        <p class="muted"><span id="progress"></span> · <span id="save-state" role="status"></span></p>
+      </div>
+      <div class="timer" id="timer" role="timer" aria-label="Time remaining">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="time"></span>
+      </div>
+      <button class="btn btn-primary" id="submit" type="button">Submit</button>
+    </div>
+    <p id="notice" class="notice" role="alert" hidden></p>
+    <p id="announce" class="sr-only" aria-live="assertive"></p>
+
+    <div class="grid">
+      <section aria-label="Question">
+        <form id="question" autocomplete="off"></form>
+        <div class="steps">
+          <button class="btn" id="prev" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Previous
+          </button>
+          <button class="btn btn-link" id="clear" type="button">Clear answer</button>
+          <button class="btn" id="next" type="button">
+            Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </section>
+      <nav class="palette" aria-label="All questions">
+        <h2>Questions</h2>
+        <ol id="numbers"></ol>
+        <p class="legend"><span class="key done"></span>Answered <span class="key"></span>Not answered</p>
+      </nav>
+    </div>
+  </main>
+
+  <dialog id="confirm">
+    <h2>Submit exam?</h2>
+    <p id="confirm-text"></p>
+    <form method="dialog" class="actions">
+      <button class="btn" value="no">Keep working</button>
+      <button class="btn btn-primary" value="yes">Submit</button>
+    </form>
+  </dialog>
+<footer class="footer">EXMIFY, made for HSC Batch 2028</footer>
+<script type="module" src="js/exam.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+// Result display and progress charts (results stage).

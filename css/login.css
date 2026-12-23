@@ -1,0 +1,9 @@
+.login{max-width:400px;margin:auto;padding:56px 24px;min-height:calc(100vh - 145px)}
+.login h1{font-size:30px;letter-spacing:-1px}
+.lead{color:var(--muted);font-size:14px;margin-top:6px}
+.login form{display:flex;flex-direction:column;margin-top:28px}
+.login label{font-size:13px;font-weight:600;margin-bottom:6px}
+.login input{font:inherit;font-size:16px;color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:11px 12px;margin-bottom:18px;background:var(--soft)}
+.login .btn{padding:12px}
+.error{color:#B42318;font-size:13px;margin-bottom:12px}
+.error:empty{display:none}

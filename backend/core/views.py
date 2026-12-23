@@ -1,0 +1,197 @@
+import json
+import re
+
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_http_methods
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from . import exam_service as service
+from .models import Attempt, Exam, Student
+
+
+@api_view(['GET'])
+def exam_list(request):
+    service.finalize_expired(request.user)
+    now = timezone.now()
+    attempts = {a.exam_id: a for a in Attempt.objects.filter(student=request.user)}
+    data = []
+
+    for exam in Exam.objects.filter(is_published=True).select_related('subject'):
+        if now < exam.opens_at:
+            status = 'upcoming'
+        elif now < exam.closes_at:
+            status = 'live'
+        else:
+            status = 'previous'
+
+        attempt = attempts.get(exam.id)
+        graded = attempt and attempt.status == Attempt.Status.GRADED
+        data.append({
+            'id': exam.id,
+            'title': exam.title,
+            'subject': exam.subject.name,
+            'opens': exam.opens_at,
+            'closes': exam.closes_at,
+            'minutes': exam.duration_minutes,
+            'status': status,
+            'attempted': attempt is not None,
+            'in_progress': attempt is not None and attempt.status == Attempt.Status.IN_PROGRESS,
+            'score': attempt.score if graded else None,
+        })
+
+    return Response(data)
+
+
+# A plain Django view, so CSRF protection also applies before the user is logged in.
+@ensure_csrf_cookie
+@require_http_methods(['GET', 'POST'])
+def login_view(request):
+    if request.method == 'GET':
+        return JsonResponse({})  # only sets the CSRF cookie
+
+    try:
+        data = json.loads(request.body)
+        student_id = str(data['student_id']).strip()
+        password = str(data['password'])
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({'error': 'Enter your Student ID and password.'}, status=400)
+
+    student = authenticate(request, username=student_id, password=password)
+    if student is None:
+        return JsonResponse({'error': 'Wrong Student ID or password.'}, status=400)
+
+    login(request, student)
+    return JsonResponse({'name': student.full_name})
+
+
+def error_response(error):
+    return Response({'error': error.message}, status=error.status)
+
+
+@api_view(['GET'])
+def exam_detail(request, exam_id):
+    """Everything the "Start Exam?" screen needs. Starts nothing."""
+    exam = get_object_or_404(Exam.objects.select_related('subject'), pk=exam_id, is_published=True)
+    service.finalize_expired(request.user)
+    attempt = Attempt.objects.filter(student=request.user, exam=exam).first()
+    now = timezone.now()
+    return Response({
+        'id': exam.id,
+        'title': exam.title,
+        'subject': exam.subject.name,
+        'minutes': exam.duration_minutes,
+        'question_count': exam.question_count,
+        'opens': exam.opens_at,
+        'closes': exam.closes_at,
+        'status': 'upcoming' if now < exam.opens_at else 'live' if now < exam.closes_at else 'previous',
+        'opens_in_seconds': max(0, int((exam.opens_at - now).total_seconds())),
+        'closes_in_seconds': max(0, int((exam.closes_at - now).total_seconds())),
+        'attempt': None if attempt is None else {'id': attempt.id, 'status': attempt.status},
+    })
+
+
+@api_view(['POST'])
+def exam_start(request, exam_id):
+    exam = get_object_or_404(Exam.objects.select_related('subject'), pk=exam_id, is_published=True)
+    try:
+        attempt = service.start_attempt(request.user, exam)
+        with transaction.atomic():
+            attempt = service.lock_attempt(request.user, attempt.id)
+            if service.is_expired(attempt):
+                service.finalize(attempt)
+            return Response(service.attempt_payload(attempt))
+    except service.ExamError as error:
+        return error_response(error)
+
+
+@api_view(['GET'])
+def attempt_detail(request, attempt_id):
+    try:
+        with transaction.atomic():
+            attempt = service.lock_attempt(request.user, attempt_id)
+            if service.is_expired(attempt):
+                service.finalize(attempt)
+            return Response(service.attempt_payload(attempt))
+    except service.ExamError as error:
+        return error_response(error)
+
+
+@api_view(['POST'])
+def attempt_answers(request, attempt_id):
+    """Autosave."""
+    try:
+        with transaction.atomic():
+            attempt = service.lock_attempt(request.user, attempt_id)
+            if service.is_expired(attempt):
+                service.finalize(attempt)
+            if not service.is_open(attempt):
+                return Response(service.attempt_payload(attempt), status=409)
+            service.save_answers(attempt, _answers_from(request))
+            return Response({'remaining_seconds': service.remaining_seconds(attempt)})
+    except service.ExamError as error:
+        return error_response(error)
+
+
+@api_view(['POST'])
+def attempt_submit(request, attempt_id):
+    """Submit once. Repeating the request returns the same result."""
+    try:
+        with transaction.atomic():
+            attempt = service.lock_attempt(request.user, attempt_id)
+            if service.is_open(attempt):
+                # Answers that arrive after the deadline are ignored.
+                if not service.is_expired(attempt):
+                    service.save_answers(attempt, _answers_from(request))
+                service.finalize(attempt)
+            return Response(service.attempt_payload(attempt))
+    except service.ExamError as error:
+        return error_response(error)
+
+
+def _answers_from(request):
+    if not isinstance(request.data, dict):
+        raise service.ExamError('Invalid answers.')
+    return request.data.get('answers', {})
+
+
+# Open sign-up. A plain view, like login, so CSRF protection applies.
+@require_http_methods(['POST'])
+def register_view(request):
+    def fail(message):
+        return JsonResponse({'error': message}, status=400)
+
+    try:
+        data = json.loads(request.body)
+        full_name = ' '.join(str(data['full_name']).split())
+        student_id = str(data['student_id']).strip()
+        password = str(data['password'])
+    except (ValueError, KeyError, TypeError):
+        return fail('Fill in all the fields.')
+
+    if not 2 <= len(full_name) <= 120:
+        return fail('Enter your full name.')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{3,20}', student_id):
+        return fail('Student ID must be 3 to 20 letters, numbers, - or _.')
+    if Student.objects.filter(student_id__iexact=student_id).exists():
+        return fail('That Student ID is already taken.')
+    try:
+        validate_password(password, Student(student_id=student_id, full_name=full_name))
+    except ValidationError as error:
+        return fail(' '.join(error.messages))
+
+    try:
+        with transaction.atomic():
+            student = Student.objects.create_user(student_id, password, full_name=full_name)
+    except IntegrityError:
+        return fail('That Student ID is already taken.')
+
+    login(request, student)
+    return JsonResponse({'name': student.full_name}, status=201)

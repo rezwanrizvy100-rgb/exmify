@@ -1,0 +1,6 @@
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;color:var(--text);background:#fff;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.logo{font-family:'Plus Jakarta Sans',sans-serif}
+a{text-decoration:none;color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #1188FF66;outline-offset:2px}

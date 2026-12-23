@@ -1,0 +1,125 @@
+from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.db import models
+from django.db.models import F, Q
+
+
+class StudentManager(BaseUserManager):
+    def create_user(self, student_id, password=None, **extra):
+        if not student_id:
+            raise ValueError('Student ID is required')
+        user = self.model(student_id=student_id, **extra)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, student_id, password=None, **extra):
+        extra.update(is_staff=True, is_superuser=True)
+        return self.create_user(student_id, password, **extra)
+
+
+class Student(AbstractUser):
+    """Every account. Staff accounts have is_staff=True."""
+    username = first_name = last_name = None
+    student_id = models.CharField(max_length=20, unique=True)
+    full_name = models.CharField(max_length=120)
+    batch = models.PositiveSmallIntegerField(default=2028)
+
+    USERNAME_FIELD = 'student_id'
+    REQUIRED_FIELDS = ['full_name']
+    objects = StudentManager()
+
+    def __str__(self):
+        return f'{self.student_id} - {self.full_name}'
+
+
+class Subject(models.Model):
+    code = models.SlugField(unique=True)  # e.g. physics-1
+    name = models.CharField(max_length=80)
+
+    def __str__(self):
+        return self.name
+
+
+class Question(models.Model):
+    class Kind(models.TextChoices):
+        MCQ = 'mcq', 'MCQ'
+        WRITTEN = 'written', 'Written'
+
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    chapter = models.CharField(max_length=120, blank=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.MCQ)
+    text = models.TextField()
+    marks = models.PositiveSmallIntegerField(default=1)
+
+    def __str__(self):
+        return self.text[:70]
+
+
+class Option(models.Model):
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='options')
+    text = models.CharField(max_length=500)
+    is_correct = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['question'], condition=Q(is_correct=True), name='one_correct_option')]
+
+    def __str__(self):
+        return self.text
+
+
+class Exam(models.Model):
+    title = models.CharField(max_length=160)
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    opens_at = models.DateTimeField()
+    closes_at = models.DateTimeField()
+    duration_minutes = models.PositiveSmallIntegerField()
+    question_count = models.PositiveSmallIntegerField()
+    question_pool = models.ManyToManyField(Question, blank=True)
+    is_published = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['opens_at']
+        constraints = [
+            models.CheckConstraint(condition=Q(closes_at__gt=F('opens_at')), name='exam_window_valid'),
+            models.CheckConstraint(condition=Q(duration_minutes__gt=0), name='exam_duration_positive'),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class Attempt(models.Model):
+    class Status(models.TextChoices):
+        IN_PROGRESS = 'in_progress'
+        SUBMITTED = 'submitted'
+        GRADED = 'graded'
+
+    student = models.ForeignKey(Student, on_delete=models.PROTECT)
+    exam = models.ForeignKey(Exam, on_delete=models.PROTECT)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.IN_PROGRESS)
+    started_at = models.DateTimeField(auto_now_add=True)
+    deadline = models.DateTimeField()  # set by the server, never by the browser
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['student', 'exam'], name='one_attempt_per_exam')]
+
+
+class Answer(models.Model):
+    """One row per question on a student's randomized paper, created at start."""
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name='answers')
+    question = models.ForeignKey(Question, on_delete=models.PROTECT)
+    position = models.PositiveSmallIntegerField()
+    selected_option = models.ForeignKey(Option, on_delete=models.PROTECT, null=True, blank=True)
+    written_text = models.TextField(blank=True)
+    marks_awarded = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    saved_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['position']
+        constraints = [
+            models.UniqueConstraint(fields=['attempt', 'question'], name='question_once_per_paper'),
+            models.UniqueConstraint(fields=['attempt', 'position'], name='position_once_per_paper'),
+        ]
