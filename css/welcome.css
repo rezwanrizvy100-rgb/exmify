@@ -1,0 +1,26 @@
+/* First-visit opening and guide (home page). */
+.splash{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#fff;transition:opacity .35s}
+.splash.leave{opacity:0}
+.splash-logo{display:flex;align-items:center;gap:12px;font:800 32px 'Plus Jakarta Sans',sans-serif;letter-spacing:-1px;animation:splash-in .6s cubic-bezier(.2,1.3,.4,1) backwards}
+.splash-logo .logo-icon{width:48px;height:48px;border-radius:13px}
+.splash-logo .logo-icon svg{width:28px;height:28px}
+.splash-line{width:120px;height:3px;border-radius:3px;background:var(--blue);transform-origin:left;animation:splash-line 1s .25s ease-in-out backwards}
+
+.guide{margin:auto;width:min(400px,calc(100% - 32px));padding:26px;border:1px solid var(--border);border-radius:14px;color:var(--text);text-align:center}
+.guide::backdrop{background:#17203380}
+.guide-count{font-size:12px;font-weight:600;color:var(--muted)}
+.guide-body{min-height:190px}
+.guide-body>div{animation:splash-step .3s ease-out}
+.guide-icon{display:grid;place-items:center;width:60px;height:60px;margin:18px auto 16px;border-radius:14px;background:var(--soft);color:var(--blue)}
+.guide-icon svg{width:30px;height:30px}
+.guide h2{font-size:20px;margin-bottom:8px}
+.guide-body p{font-size:14px;line-height:1.7;color:var(--muted)}
+.guide-dots{display:flex;justify-content:center;gap:6px;margin:12px 0 20px}
+.guide-dots span{width:7px;height:7px;border-radius:4px;background:var(--border);transition:width .25s,background-color .25s}
+.guide-dots span.on{width:22px;background:var(--blue)}
+.guide-actions{display:flex;justify-content:space-between}
+
+@keyframes splash-in{from{opacity:0;transform:scale(.8)}}
+@keyframes splash-line{from{transform:scaleX(0)}}
+@keyframes splash-step{from{opacity:0;transform:translateX(14px)}}
+@media(prefers-reduced-motion:reduce){.guide-body>div{animation:none}}

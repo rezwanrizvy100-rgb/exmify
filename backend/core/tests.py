@@ -1,10 +1,14 @@
+import io
 from datetime import timedelta
 
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APITestCase
 
-from .models import Attempt, Exam, Option, Question, Student, Subject
+from .models import AnswerPhoto, Attempt, Exam, Option, PaperPage, Question, Student, Subject
+from .papers import image_to_jpeg, paper_pages
 
 
 class ExamFlowTests(APITestCase):
@@ -101,3 +105,94 @@ class ExamFlowTests(APITestCase):
         body = {'student_id': 'S1', 'password': 'wrong'}
         codes = [self.client.post('/api/login/', body, format='json').status_code for _ in range(11)]
         self.assertEqual(codes, [400] * 10 + [429])
+
+
+class PaperExamTests(APITestCase):
+    def setUp(self):
+        self.student = Student.objects.create_user('S1', 'pass-for-tests', full_name='One')
+        self.subject = Subject.objects.create(code='math-1', name='Higher Math 1st Paper')
+        self.client.force_authenticate(self.student)
+
+    def make(self, **extra):
+        now = timezone.now()
+        exam = Exam.objects.create(
+            title='Paper', subject=self.subject, opens_at=now - timedelta(hours=1),
+            closes_at=now + timedelta(hours=1), duration_minutes=30, is_published=True, **extra)
+        PaperPage.objects.create(exam=exam, position=1, image=image_to_jpeg(png()))
+        return exam
+
+    def start(self, exam):
+        return self.client.post(f'/api/exams/{exam.id}/start/').data
+
+    def test_mcq_paper_is_scored_from_the_key(self):
+        exam = self.make(paper_type='mcq_paper', answer_key='ABD', question_count=3)
+        paper = self.start(exam)
+        self.assertEqual(len(paper['questions']), 3)
+        self.assertNotIn('ABD', str(paper))
+        url = f"/api/attempts/{paper['attempt_id']}/submit/"
+        result = self.client.post(url, {'answers': {'1': 0, '2': 1, '3': 0}}, format='json').data
+        self.assertEqual((result['score'], result['total_marks']), (2, 3))
+
+    def test_cq_photos_wait_for_marking(self):
+        exam = self.make(paper_type='cq_paper', total_marks=50, question_count=5)
+        paper = self.start(exam)
+        base = f"/api/attempts/{paper['attempt_id']}"
+        upload = SimpleUploadedFile('page.png', png(), content_type='image/png')
+        sent = self.client.post(f'{base}/photos/', {'photo': upload}, format='multipart')
+        self.assertEqual(sent.status_code, 201)
+        self.assertEqual(self.client.get(sent.data['url']).status_code, 200)
+        result = self.client.post(f'{base}/submit/', {'answers': {}}, format='json').data
+        self.assertEqual((result['status'], result['score']), ('submitted', None))
+        self.assertEqual(self.client.post(f"{base}/photos/{sent.data['id']}/delete/").status_code, 409)
+
+    def test_paper_is_hidden_before_start_and_photos_are_private(self):
+        exam = self.make(paper_type='cq_paper', total_marks=50, question_count=5)
+        page = f'/api/pages/{exam.pages.get().id}/'
+        self.assertEqual(self.client.get(page).status_code, 404)
+        paper = self.start(exam)
+        self.assertEqual(self.client.get(page).status_code, 200)
+        photo = AnswerPhoto.objects.create(attempt_id=paper['attempt_id'], image=image_to_jpeg(png()))
+        self.client.force_authenticate(Student.objects.create_user('S2', 'pass-for-tests', full_name='Two'))
+        self.assertEqual(self.client.get(f'/api/photos/{photo.id}/').status_code, 404)
+
+    def test_teacher_can_upload_a_paper_in_admin(self):
+        self.client.force_authenticate(None)
+        self.client.force_login(Student.objects.create_superuser('T1', 'pass-for-tests', full_name='Teacher'))
+        response = self.client.post('/admin/core/exam/add/', {
+            'title': 'Uploaded', 'subject': self.subject.id, 'paper_type': 'mcq_paper',
+            'paper_upload': [SimpleUploadedFile('1.png', png()), SimpleUploadedFile('2.png', png())],
+            'answer_key': 'কখ CD', 'total_marks': '', 'question_count': '',
+            'opens_at_0': '2030-01-01', 'opens_at_1': '10:00', 'closes_at_0': '2030-01-02', 'closes_at_1': '10:00',
+            'duration_minutes': 20}, format='multipart')
+        self.assertEqual(response.status_code, 302)
+        exam = Exam.objects.get(title='Uploaded')
+        self.assertEqual((exam.answer_key, exam.question_count, exam.pages.count()), ('ABCD', 4, 2))
+
+    def test_answer_sheet_waits_for_the_exam_to_close(self):
+        exam = self.make(paper_type='cq_paper', total_marks=50, question_count=5)
+        answer = PaperPage.objects.create(exam=exam, position=1, image=image_to_jpeg(png()), is_answer=True)
+        url = f'/api/pages/{answer.id}/'
+        paper = self.start(exam)
+        self.assertEqual(len(paper['pages']), 1)  # the answer sheet is not part of the question paper
+        self.assertEqual(self.client.get(url).status_code, 404)
+        AnswerPhoto.objects.create(attempt_id=paper['attempt_id'], image=image_to_jpeg(png()))
+        base = f"/api/attempts/{paper['attempt_id']}"
+        result = self.client.post(f'{base}/submit/', {'answers': {}}, format='json').data
+        self.assertEqual(result['solution']['pages'], [])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        Exam.objects.filter(pk=exam.pk).update(closes_at=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(self.client.get(f'{base}/').data['solution']['pages'], [url])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        AnswerPhoto.objects.all().delete()  # nothing handed in, no answer sheet
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_pdf_becomes_pages(self):
+        out = io.BytesIO()
+        Image.new('RGB', (200, 300), 'white').save(out, 'PDF')
+        self.assertEqual(len(paper_pages([SimpleUploadedFile('p.pdf', out.getvalue())])), 1)
+
+
+def png():
+    out = io.BytesIO()
+    Image.new('RGB', (40, 60), 'white').save(out, 'PNG')
+    return out.getvalue()

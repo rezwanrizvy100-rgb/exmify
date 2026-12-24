@@ -19,6 +19,9 @@ const format = new Intl.DateTimeFormat('en-GB', {
   hour12: true, timeZone: 'Asia/Dhaka'
 });
 
+const answersLink = (exam) => (exam.solution_ready
+  ? `<br><a class="btn" href="exam.html?id=${exam.id}">View answers</a>` : '');
+
 function side(exam) {
   if (view === 'live') {
     if (exam.attempted && !exam.in_progress) {
@@ -28,8 +31,8 @@ function side(exam) {
       <button class="btn btn-primary" data-id="${exam.id}">${exam.in_progress ? 'Resume' : 'Start'} exam</button>`;
   }
   if (view === 'upcoming') return `Opens in ${timeUntil(exam.opens)}`;
-  if (exam.score !== null) return `Score ${escapeHtml(exam.score)}`;
-  return exam.attempted ? 'Not graded yet' : 'Not attempted';
+  if (exam.score !== null) return `Score ${escapeHtml(exam.score)}${answersLink(exam)}`;
+  return exam.attempted ? `Not graded yet${answersLink(exam)}` : 'Not attempted';
 }
 
 const empty = {
@@ -43,7 +46,8 @@ function escapeHtml(value) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-function render() {
+function render(animate = false) {
+  list.classList.toggle('enter', animate); // not on the 30-second refresh
   const rows = exams.filter((e) => statusOf(e) === view)
     .sort((a, b) => view === 'previous' ? b.opens - a.opens : a.opens - b.opens);
   list.innerHTML = rows.map((e) => `<article class="exam">
@@ -76,6 +80,6 @@ document.getElementById('confirmBtn').addEventListener('click', () => {
   render();
 });
 
-setupTabs((next) => { view = next; render(); });
-render();
+setupTabs((next) => { view = next; render(true); });
+render(true);
 setInterval(() => { if (!dialog.open && !list.contains(document.activeElement)) render(); }, 30000);

@@ -1,6 +1,7 @@
 import { api, ApiError } from './api.js';
 import { createAutosave } from './answers.js';
 import { createCountdown } from './timer.js';
+import { createPaper } from './paper.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -16,6 +17,7 @@ try {
 let paper = null;
 let index = 0;
 let autosave = null;
+let paperView = null;   // set for uploaded question papers
 let submitting = false;
 let retryTimer = 0;
 const announced = new Set();
@@ -56,7 +58,7 @@ function showError(error) {
 function showIntro(exam) {
   const facts = el('dl', {}, ...[
     ['Duration', `${exam.minutes} minutes`],
-    ['Questions', `${exam.question_count} MCQ`],
+    ['Questions', `${exam.question_count} ${exam.paper_type === 'cq_paper' ? 'CQ' : 'MCQ'}`],
     ['Opens', when(exam.opens)],
     ['Closes', when(exam.closes)],
   ].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
@@ -67,7 +69,8 @@ function showIntro(exam) {
       showPanel(exam.title, subject, facts, text('Your exam is running and the timer has not stopped.'),
         actions(button('Resume exam', start), dashboardLink()));
     } else {
-      showPanel(exam.title, subject, facts, text('You have already submitted this exam.'), actions(dashboardLink()));
+      showPanel(exam.title, subject, facts, text('You have already submitted this exam.'),
+        actions(button('View result', () => viewResult(exam.attempt.id)), dashboardLink()));
     }
   } else if (exam.status === 'upcoming') {
     showPanel(exam.title, subject, facts, text(`This exam unlocks on ${when(exam.opens)}.`), actions(dashboardLink()));
@@ -77,6 +80,9 @@ function showIntro(exam) {
     showPanel(exam.title, subject, facts, text('This exam has closed.'), actions(dashboardLink()));
   } else {
     const rules = [text('The timer starts as soon as you begin and cannot be paused.')];
+    if (exam.paper_type === 'cq_paper') {
+      rules.push(text('Write your answers on paper, then photograph and upload each page before the time ends.'));
+    }
     if (exam.closes_in_seconds < exam.minutes * 60) {
       rules.push(el('p', { className: 'notice', textContent:
         `The exam window closes soon. You will have only about ${Math.ceil(exam.closes_in_seconds / 60)} minutes.` }));
@@ -97,8 +103,27 @@ function showResult(result) {
   const content = [el('p', { className: 'muted', textContent: result.title })];
   if (result.score === null) content.push(text('Your result is not available yet.'));
   else content.push(el('p', { className: 'score', textContent: `${Number(result.score)} / ${result.total_marks}` }));
-  content.push(text(`You answered ${result.answered} of ${result.count} questions.`), actions(dashboardLink()));
+  content.push(text(result.kind === 'cq_paper'
+    ? `You uploaded ${result.answered} ${result.answered === 1 ? 'page' : 'pages'}.`
+    : `You answered ${result.answered} of ${result.count} questions.`), actions(dashboardLink()), ...answerSheet(result.solution));
   showPanel('Exam submitted', ...content);
+}
+
+function answerSheet(solution) {
+  if (!solution?.exists) return [];
+  const heading = el('h2', { textContent: 'Answer sheet' });
+  if (!solution.took_part) return [heading, text('Only students who hand in answers can see the answer sheet.')];
+  if (!solution.pages.length) return [heading, text(`It unlocks here after ${when(solution.opens)}.`)];
+  return [heading, text('Tap a page to open or save it.'), ...solution.pages.map((url, i) =>
+    el('a', { href: url, target: '_blank', className: 'solution' }, el('img', { src: url, alt: `Answer sheet, page ${i + 1}` })))];
+}
+
+async function viewResult(attemptId) {
+  try {
+    showResult(await api(`/api/attempts/${attemptId}/`));
+  } catch (error) {
+    showError(error);
+  }
 }
 
 // ---------- loading and starting ----------
@@ -112,6 +137,7 @@ async function load() {
     const startNow = confirmed && exam.status === 'live' && !exam.attempt;
     confirmed = false;
     if (startNow) return start();
+    if (exam.attempt && exam.attempt.status !== 'in_progress') return viewResult(exam.attempt.id);
     showIntro(exam);
   } catch (error) {
     showError(error);
@@ -160,6 +186,22 @@ function openRoom(data) {
   $('title').textContent = paper.title;
   $('save-state').textContent = 'All answers saved';
   $('submit').disabled = false;
+
+  const uploaded = paper.kind !== 'bank';
+  $('bank-room').hidden = uploaded;
+  $('paper-room').hidden = !uploaded;
+  if (uploaded) {
+    paperView = createPaper(paper, {
+      onChoose: choose,
+      onClosed: showResult,
+      onChange: refresh,
+      notice,
+    });
+    refresh();
+    countdown.set(paper.remaining_seconds);
+    autosave.flush();
+    return;
+  }
   $('numbers').replaceChildren(...paper.questions.map((_, i) =>
     el('li', {}, el('button', { type: 'button', textContent: i + 1, onclick: () => go(i) }))));
   go(0);
@@ -188,6 +230,12 @@ function go(i) {
 }
 
 function refresh() {
+  if (paper.kind !== 'bank') {
+    if (!paperView) return; // still being built
+    $('progress').textContent = paperView.progress();
+    if (paper.kind === 'cq_paper') $('save-state').textContent = 'Pages save as you upload';
+    return;
+  }
   const answered = paper.questions.filter((q) => q.selected !== null).length;
   $('progress').textContent = `${answered}/${paper.questions.length} answered`;
   [...$('numbers').querySelectorAll('button')].forEach((node, i) => {
@@ -251,6 +299,7 @@ async function submit(timeUp = false) {
   autosave.pause();
   if ($('confirm').open) $('confirm').close('no');
   $('submit').disabled = true;
+  $('paper-side').inert = true;
   $('question').querySelectorAll('input').forEach((input) => { input.disabled = true; });
   $('save-state').textContent = timeUp ? 'Time is up. Submitting…' : 'Submitting…';
   try {
@@ -271,7 +320,8 @@ async function submit(timeUp = false) {
       notice(`Not submitted. ${reason}`);
       $('submit').disabled = false;
       $('save-state').textContent = 'Not submitted';
-      go(index);
+      $('paper-side').inert = false;
+      if (!paperView) go(index);
       autosave.resume(4000);
     }
   }
@@ -287,10 +337,13 @@ $('clear').onclick = () => {
 };
 $('question').onsubmit = (event) => event.preventDefault();
 $('submit').onclick = () => {
+  if (paperView?.busy()) return notice('Wait until your photos finish uploading.');
   const left = paper.questions.filter((q) => q.selected === null).length;
-  $('confirm-text').textContent = (left
-    ? `${left} ${left === 1 ? 'question is' : 'questions are'} not answered. `
-    : 'You have answered every question. ') + 'You cannot change answers after submitting.';
+  const summary = paper.kind === 'cq_paper'
+    ? (paper.photos.length ? `You have uploaded ${paper.photos.length} ${paper.photos.length === 1 ? 'page' : 'pages'}. ` : 'You have not uploaded any pages. ')
+    : left ? `${left} ${left === 1 ? 'question is' : 'questions are'} not answered. `
+      : 'You have answered every question. ';
+  $('confirm-text').textContent = summary + 'You cannot change answers after submitting.';
   $('confirm').returnValue = 'no';
   $('confirm').showModal();
 };

@@ -14,12 +14,14 @@ export class ApiError extends Error {
 const csrfToken = () => document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)?.[1] ?? '';
 
 export async function api(path, body) {
-  const options = { credentials: 'same-origin', signal: AbortSignal.timeout(10000) };
+  const file = body instanceof FormData; // photo uploads need longer on mobile data
+  const options = { credentials: 'same-origin', signal: AbortSignal.timeout(file ? 90000 : 10000) };
   if (body !== undefined) {
     if (!csrfToken()) await fetch('/api/login/', { credentials: 'same-origin' }).catch(() => {});
     options.method = 'POST';
-    options.headers = { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() };
-    options.body = JSON.stringify(body);
+    options.headers = { 'X-CSRFToken': csrfToken() };
+    if (!file) options.headers['Content-Type'] = 'application/json';
+    options.body = file ? body : JSON.stringify(body);
   }
 
   let response;

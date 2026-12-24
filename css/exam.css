@@ -62,3 +62,26 @@ dialog p{font-size:14px;color:var(--muted);margin:10px 0 22px;line-height:1.7}
   .bar-title{flex-basis:100%}
   .bar .timer{flex:1}
 }
+
+/* Uploaded question papers */
+#paper-room{grid-template-columns:minmax(0,1fr) 300px}
+.paper img{display:block;width:100%;margin-bottom:12px;border:1px solid var(--border);border-radius:var(--radius)}
+#paper-side{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;padding:16px;background:var(--soft);border:1px solid var(--border);border-radius:14px}
+#paper-side h2{margin-bottom:12px}
+.bubbles{list-style:none}
+.bubbles li{display:flex;align-items:center;gap:8px;padding:5px 0}
+.bubbles b{width:32px;font-size:13px}
+.bubbles button{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:#fff;font-weight:600;font-size:13px}
+.bubbles button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.upload{width:100%;margin:12px 0}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;list-style:none}
+.photos img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--border);border-radius:var(--radius)}
+.photos .btn{width:100%;margin-top:4px;min-height:34px;padding:4px}
+@media(max-width:760px){
+  #paper-room{grid-template-columns:minmax(0,1fr)}
+  .paper{max-height:55vh;overflow:auto}
+  #paper-side{position:static;max-height:none}
+}
+
+.solution{display:block;margin-top:12px}
+.solution img{display:block;width:100%;border:1px solid var(--border);border-radius:var(--radius)}

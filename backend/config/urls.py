@@ -21,6 +21,10 @@ urlpatterns = [
     path('api/exams/<int:exam_id>/', views.exam_detail),
     path('api/exams/<int:exam_id>/start/', views.exam_start),
     path('api/attempts/<int:attempt_id>/', views.attempt_detail),
+    path('api/attempts/<int:attempt_id>/photos/', views.photo_upload),
+    path('api/attempts/<int:attempt_id>/photos/<int:photo_id>/delete/', views.photo_delete),
+    path('api/pages/<int:page_id>/', views.paper_page),
+    path('api/photos/<int:photo_id>/', views.photo_detail),
     path('api/attempts/<int:attempt_id>/answers/', views.attempt_answers),
     path('api/attempts/<int:attempt_id>/submit/', views.attempt_submit),
 

@@ -6,7 +6,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -15,7 +15,8 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from . import exam_service as service
-from .models import Attempt, Exam, Student
+from . import papers
+from .models import AnswerPhoto, Attempt, Exam, PaperPage, Student
 
 
 @api_view(['GET'])
@@ -46,6 +47,7 @@ def exam_list(request):
             'attempted': attempt is not None,
             'in_progress': attempt is not None and attempt.status == Attempt.Status.IN_PROGRESS,
             'score': attempt.score if graded else None,
+            'solution_ready': bool(attempt) and exam.pages.filter(is_answer=True).exists() and service.can_see_solution(attempt),
         })
 
     return Response(data)
@@ -98,6 +100,7 @@ def exam_detail(request, exam_id):
         'subject': exam.subject.name,
         'minutes': exam.duration_minutes,
         'question_count': exam.question_count,
+        'paper_type': exam.paper_type,
         'opens': exam.opens_at,
         'closes': exam.closes_at,
         'status': 'upcoming' if now < exam.opens_at else 'live' if now < exam.closes_at else 'previous',
@@ -220,3 +223,76 @@ def _client_ip(request):
 def _count(key, seconds):
     cache.add(key, 0, seconds)
     cache.incr(key)
+
+
+# ---------- uploaded papers and CQ photos ----------
+
+MAX_PHOTOS = 30
+
+
+def _jpeg(data):
+    response = HttpResponse(bytes(data), content_type='image/jpeg')
+    response['Cache-Control'] = 'private, max-age=3600'
+    return response
+
+
+@api_view(['GET'])
+def paper_page(request, page_id):
+    """A paper stays hidden until the student has started that exam."""
+    page = get_object_or_404(PaperPage, pk=page_id)
+    if not request.user.is_staff:
+        attempt = get_object_or_404(Attempt, exam_id=page.exam_id, student=request.user)
+        if page.is_answer and not service.can_see_solution(attempt):
+            raise Http404
+    return _jpeg(page.image)
+
+
+@api_view(['GET'])
+def photo_detail(request, photo_id):
+    owner = {} if request.user.is_staff else {'attempt__student': request.user}
+    return _jpeg(get_object_or_404(AnswerPhoto, pk=photo_id, **owner).image)
+
+
+def _open_cq_attempt(request, attempt_id):
+    """Lock the attempt. Returns it, plus a response if it can no longer change."""
+    attempt = service.lock_attempt(request.user, attempt_id)
+    if service.is_expired(attempt):
+        service.finalize(attempt)
+    if not service.is_open(attempt):
+        return attempt, Response(service.attempt_payload(attempt), status=409)
+    if attempt.exam.paper_type != Exam.Paper.CQ_PAPER:
+        raise service.ExamError('This exam does not take photos.')
+    return attempt, None
+
+
+@api_view(['POST'])
+def photo_upload(request, attempt_id):
+    file = request.FILES.get('photo')
+    if file is None or file.size > 8 * 1024 * 1024:
+        return Response({'error': 'Choose a photo smaller than 8 MB.'}, status=400)
+    try:
+        with transaction.atomic():
+            attempt, closed = _open_cq_attempt(request, attempt_id)
+            if closed:
+                return closed
+            if attempt.photos.count() >= MAX_PHOTOS:
+                raise service.ExamError(f'You can upload at most {MAX_PHOTOS} pages.')
+            photo = AnswerPhoto.objects.create(attempt=attempt, image=papers.image_to_jpeg(file.read()))
+            return Response({'id': photo.id, 'url': f'/api/photos/{photo.id}/'}, status=201)
+    except papers.BadFile as error:
+        return Response({'error': str(error)}, status=400)
+    except service.ExamError as error:
+        return error_response(error)
+
+
+@api_view(['POST'])
+def photo_delete(request, attempt_id, photo_id):
+    try:
+        with transaction.atomic():
+            attempt, closed = _open_cq_attempt(request, attempt_id)
+            if closed:
+                return closed
+            attempt.photos.filter(pk=photo_id).delete()
+            return Response({'deleted': photo_id})
+    except service.ExamError as error:
+        return error_response(error)

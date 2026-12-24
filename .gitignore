@@ -7,3 +7,10 @@ __pycache__/
 exmify-backup/
 
 staticfiles/
+
+.env
+*.sqlite3
+.venv/
+__pycache__/
+backend/files.txt
+exmify-backup/

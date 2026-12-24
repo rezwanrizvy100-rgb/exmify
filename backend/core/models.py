@@ -69,6 +69,14 @@ class Option(models.Model):
 
 
 class Exam(models.Model):
+    class Paper(models.TextChoices):
+        BANK = 'bank', 'Random MCQs from the question bank'
+        MCQ_PAPER = 'mcq_paper', 'Uploaded paper: MCQ'
+        CQ_PAPER = 'cq_paper', 'Uploaded paper: CQ (written)'
+
+    paper_type = models.CharField(max_length=10, choices=Paper.choices, default=Paper.BANK)
+    answer_key = models.CharField(max_length=200, blank=True)  # e.g. ABDCA, MCQ paper only
+    total_marks = models.PositiveSmallIntegerField(default=0, blank=True)  # CQ paper only
     title = models.CharField(max_length=160)
     subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
     opens_at = models.DateTimeField()
@@ -102,6 +110,7 @@ class Attempt(models.Model):
     deadline = models.DateTimeField()  # set by the server, never by the browser
     submitted_at = models.DateTimeField(null=True, blank=True)
     score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    sheet = models.JSONField(default=dict, blank=True)  # MCQ paper answers: {"1": 0..3}
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['student', 'exam'], name='one_attempt_per_exam')]
@@ -123,3 +132,24 @@ class Answer(models.Model):
             models.UniqueConstraint(fields=['attempt', 'question'], name='question_once_per_paper'),
             models.UniqueConstraint(fields=['attempt', 'position'], name='position_once_per_paper'),
         ]
+
+
+class PaperPage(models.Model):
+    """One page of an uploaded question paper. Kept in the database because free hosts delete files."""
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name='pages')
+    position = models.PositiveSmallIntegerField()
+    image = models.BinaryField()
+    is_answer = models.BooleanField(default=False)  # model answers, hidden until the exam closes
+
+    class Meta:
+        ordering = ['position']
+
+
+class AnswerPhoto(models.Model):
+    """A photo of a student's handwritten CQ answer."""
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name='photos')
+    image = models.BinaryField()
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
