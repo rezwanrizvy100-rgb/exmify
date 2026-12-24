@@ -24,6 +24,14 @@ class Student(AbstractUser):
     full_name = models.CharField(max_length=120)
     batch = models.PositiveSmallIntegerField(default=2028)
 
+    class Group(models.TextChoices):
+        SCIENCE = 'science', 'Science'
+        ARTS = 'arts', 'Arts'
+        COMMERCE = 'commerce', 'Commerce'
+
+    group = models.CharField(max_length=10, choices=Group.choices, blank=True)
+    photo = models.BinaryField(null=True, blank=True)  # small JPEG profile picture
+
     USERNAME_FIELD = 'student_id'
     REQUIRED_FIELDS = ['full_name']
     objects = StudentManager()

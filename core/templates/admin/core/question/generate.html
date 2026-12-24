@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+{% if errors %}<ul class="errorlist">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% if draft %}
+<p><strong>Check every question and answer before saving. AI can be wrong.</strong> Edit the text below if needed.</p>
+<form method="post">
+  {% csrf_token %}
+  <textarea name="csv" rows="25" style="width:100%">{{ draft }}</textarea>
+  <p><label><input type="checkbox" name="make_exam"> Also create an unpublished exam</label>
+     <input type="text" name="exam_title" placeholder="Exam title" maxlength="160"></p>
+  <input type="submit" value="Save questions">
+  <a href="{% url 'admin:core_question_generate' %}">Start again</a>
+</form>
+{% else %}
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}{{ form.as_p }}
+  <p>This can take a minute or more.</p>
+  <input type="submit" value="Generate">
+</form>
+{% endif %}
+{% endblock %}

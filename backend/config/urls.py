@@ -17,6 +17,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/login/', views.login_view),
     path('api/register/', views.register_view),
+    path('api/logout/', views.logout_view),
+    path('api/profile/', views.profile),
+    path('api/password/', views.change_password),
     path('api/exams/', views.exam_list),
     path('api/exams/<int:exam_id>/', views.exam_detail),
     path('api/exams/<int:exam_id>/start/', views.exam_start),
@@ -30,7 +33,7 @@ urlpatterns = [
 
     # Frontend pages. Only these files and folders are public, never backend/.
     path('', serve, {'document_root': FRONTEND, 'path': 'index.html'}),
-    re_path(r'^(?P<path>(index|dashboard|exam|results|login|register)\.html)$', serve,
+    re_path(r'^(?P<path>(index|dashboard|exam|results|login|register|profile)\.html)$', serve,
             {'document_root': FRONTEND}),
     *[re_path(rf'^{folder}/(?P<path>.*)$', serve, {'document_root': FRONTEND / folder})
       for folder in ('css', 'js', 'assets')],

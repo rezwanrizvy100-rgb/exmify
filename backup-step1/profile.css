@@ -1,0 +1,13 @@
+/* Profile page. Form fields come from login.css. */
+[hidden]{display:none!important}
+.login h1{margin-top:16px}
+.login h2{font-size:17px;margin-top:36px}
+.login h2+form{margin-top:14px}
+.facts{margin-top:24px;border-top:1px solid var(--border)}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+.facts dt{color:var(--muted)}
+.facts dd{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.message{font-size:13px;margin-bottom:12px;color:var(--blue-dark)}
+.message.bad{color:#B42318}
+.message:empty{display:none}
+.logout{width:100%;margin-top:40px;color:#B42318}

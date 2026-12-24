@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile | EXMIFY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/login.css">
+<link rel="stylesheet" href="css/profile.css">
+</head>
+<body>
+<header class="navbar"><div class="nav-inner">
+  <a href="index.html" class="logo" aria-label="EXMIFY home">
+    <span class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="m9 8 2 2 4-4"/></svg></span>
+    EXMIFY
+  </a>
+  <div class="nav-right">
+    <span class="batch">HSC BATCH 2028</span>
+    <a class="profile-link" href="profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+  </div>
+</div></header>
+<main class="login">
+  <p><a href="dashboard.html"><u>Back to dashboard</u></a></p>
+  <h1>Your profile</h1>
+  <p id="status" class="lead" role="status">Loading…</p>
+  <div id="content" hidden>
+    <dl class="facts">
+      <div><dt>Student ID</dt><dd id="studentId"></dd></div>
+      <div><dt>Batch</dt><dd id="batch"></dd></div>
+      <div><dt>Joined</dt><dd id="joined"></dd></div>
+      <div><dt>Exams taken</dt><dd id="taken"></dd></div>
+    </dl>
+
+    <h2>Name</h2>
+    <form id="nameForm">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" autocomplete="name" minlength="2" maxlength="120" required>
+      <p class="message" role="status"></p>
+      <button class="btn btn-primary" type="submit">Save name</button>
+    </form>
+
+    <h2>Password</h2>
+    <form id="passwordForm">
+      <label for="current">Current password</label>
+      <input id="current" name="current" type="password" autocomplete="current-password" required>
+      <label for="new">New password (at least 8 characters)</label>
+      <input id="new" name="new" type="password" autocomplete="new-password" minlength="8" required>
+      <p class="message" role="status"></p>
+      <button class="btn" type="submit">Change password</button>
+    </form>
+
+    <button class="btn logout" id="logout" type="button">Log out</button>
+  </div>
+</main>
+<footer class="footer">EXMIFY, made for HSC Batch 2028</footer>
+<script type="module" src="js/profile.js"></script>
+</body>
+</html>

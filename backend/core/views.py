@@ -1,7 +1,8 @@
+import io
 import json
 import re
 
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -11,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
+from PIL import Image, ImageOps
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -296,3 +298,98 @@ def photo_delete(request, attempt_id, photo_id):
             return Response({'deleted': photo_id})
     except service.ExamError as error:
         return error_response(error)
+
+
+# ---------- profile ----------
+
+def _profile(student):
+    return {
+        'full_name': student.full_name,
+        'student_id': student.student_id,
+        'batch': student.batch,
+        'group': student.group,
+        'has_photo': bool(student.photo),
+        'joined': student.date_joined,
+        'exams_taken': Attempt.objects.filter(student=student)
+                       .exclude(status=Attempt.Status.IN_PROGRESS).count(),
+    }
+
+
+@api_view(['GET', 'POST'])
+def profile(request):
+    """Students may change their name and group. The Student ID and batch are fixed."""
+    service.finalize_expired(request.user)
+    if request.method == 'POST':
+        name = request.data.get('full_name') if isinstance(request.data, dict) else None
+        name = ' '.join(str(name or '').split())
+        if not 2 <= len(name) <= 120:
+            return Response({'error': 'Enter your full name.'}, status=400)
+        group = request.data.get('group', request.user.group)
+        if group not in ['', *Student.Group.values]:
+            return Response({'error': 'Choose Science, Arts or Commerce.'}, status=400)
+        request.user.full_name = name
+        request.user.group = group
+        request.user.save(update_fields=['full_name', 'group'])
+    return Response(_profile(request.user))
+
+
+@api_view(['POST'])
+def change_password(request):
+    data = request.data if isinstance(request.data, dict) else {}
+    current, new = str(data.get('current', '')), str(data.get('new', ''))
+    key = f'password:{request.user.pk}'
+    if cache.get(key, 0) >= 10:
+        return Response({'error': 'Too many tries. Wait 15 minutes.'}, status=429)
+    if not request.user.check_password(current):
+        _count(key, 15 * 60)
+        return Response({'error': 'Your current password is wrong.'}, status=400)
+    try:
+        validate_password(new, request.user)
+    except ValidationError as error:
+        return Response({'error': ' '.join(error.messages)}, status=400)
+    request.user.set_password(new)
+    request.user.save(update_fields=['password'])
+    update_session_auth_hash(request._request, request.user)  # stay logged in here
+    cache.delete(key)
+    return Response({'changed': True})
+
+
+@api_view(['POST'])
+def logout_view(request):
+    logout(request._request)
+    return Response({'logged_out': True})
+
+
+@api_view(['GET', 'POST'])
+def profile_photo(request):
+    """A student's own picture. It is cropped square and stripped of location data."""
+    student = request.user
+    if request.method == 'GET':
+        if not student.photo:
+            raise Http404
+        response = _jpeg(student.photo)
+        response['Cache-Control'] = 'private, no-cache'
+        return response
+
+    file = request.FILES.get('photo')
+    if file is None or file.size > 8 * 1024 * 1024:
+        return Response({'error': 'Choose a photo smaller than 8 MB.'}, status=400)
+    try:
+        image = Image.open(file)
+        if image.width * image.height > 40_000_000:
+            raise ValueError('too large')
+        image = ImageOps.fit(ImageOps.exif_transpose(image).convert('RGB'), (256, 256))
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return Response({'error': 'That file is not a supported photo. Use JPG or PNG.'}, status=400)
+    output = io.BytesIO()
+    image.save(output, 'JPEG', quality=85)
+    student.photo = output.getvalue()
+    student.save(update_fields=['photo'])
+    return Response(_profile(student))
+
+
+@api_view(['POST'])
+def profile_photo_delete(request):
+    request.user.photo = None
+    request.user.save(update_fields=['photo'])
+    return Response(_profile(request.user))

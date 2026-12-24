@@ -1,9 +1,10 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.urls import path
 from django.utils.html import format_html_join
 
-from . import papers
+from . import papers, question_admin
 from .models import Attempt, Exam, Option, PaperPage, Question, Student, Subject
 
 
@@ -31,6 +32,14 @@ class QuestionAdmin(admin.ModelAdmin):
     list_filter = ['subject', 'kind']
     search_fields = ['text']
     inlines = [OptionInline]
+
+    def get_urls(self):
+        def view(func):
+            return self.admin_site.admin_view(lambda request: func(self, request))
+        return [
+            path('import/', view(question_admin.csv_upload), name='core_question_import'),
+            path('generate/', view(question_admin.generate), name='core_question_generate'),
+        ] + super().get_urls()
 
 
 class MultipleFileInput(forms.ClearableFileInput):

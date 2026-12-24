@@ -196,3 +196,27 @@ def png():
     out = io.BytesIO()
     Image.new('RGB', (40, 60), 'white').save(out, 'PNG')
     return out.getvalue()
+
+
+class ProfileTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.student = Student.objects.create_user('P1', 'old-password-123', full_name='Old Name')
+        self.client.force_login(self.student)
+
+    def test_name_changes_but_student_id_does_not(self):
+        data = self.client.post('/api/profile/', {'full_name': '  New   Name ', 'student_id': 'X'}, format='json').data
+        self.assertEqual((data['full_name'], data['student_id']), ('New Name', 'P1'))
+
+    def test_password_change_needs_the_current_one(self):
+        def change(current):
+            return self.client.post('/api/password/', {'current': current, 'new': 'fresh-password-456'}, format='json')
+        self.assertEqual(change('wrong').status_code, 400)
+        self.assertEqual(change('old-password-123').status_code, 200)
+        self.assertEqual(self.client.get('/api/profile/').status_code, 200)  # still logged in
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.check_password('fresh-password-456'))
+
+    def test_log_out(self):
+        self.assertEqual(self.client.post('/api/logout/').status_code, 200)
+        self.assertEqual(self.client.get('/api/profile/').status_code, 403)
