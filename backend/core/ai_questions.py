@@ -7,6 +7,7 @@ import os
 import urllib.error
 import urllib.request
 
+from .mathtext import clean
 from .question_import import COLUMNS
 
 MAX_QUESTIONS = 40
@@ -35,6 +36,10 @@ def _ask(prompt, pages, schema):
         raise AIProblem('Add GEMINI_API_KEY to backend/.env and restart the server.')
     content = [{'inline_data': {'mime_type': 'image/jpeg', 'data': base64.b64encode(p).decode()}}
                for p in pages]
+    prompt += ('\n\nThis replaces any earlier rule about plain text. Write maths as LaTeX between single $ '
+               'signs (powers, subscripts, fractions, integrals, vectors, pmatrix matrices). Write chemical '
+               'formulas and reactions as $\\ce{...}$. Where an organic structure matters, write '
+               '[[smiles:SMILES]], for example [[smiles:c1ccccc1O]].')
     content.append({'text': prompt})
     body = {'contents': [{'parts': content}],
             'generationConfig': {'responseMimeType': 'application/json', 'responseJsonSchema': schema}}
@@ -61,7 +66,7 @@ def _ask(prompt, pages, schema):
     except (ValueError, KeyError, IndexError, TypeError):
         raise AIProblem('The AI reply could not be read. Try again.')
 
-    return items
+    return [{k: clean(v) if isinstance(v, str) else v for k, v in item.items()} for item in items]
 
 
 def generate_csv(subject, chapter, count, language, instructions='', source='', pages=()):

@@ -1,4 +1,5 @@
 """Exam rules. The server decides the paper, the deadline and the score."""
+import os
 import random
 from datetime import timedelta
 from decimal import Decimal
@@ -136,6 +137,9 @@ def _close(attempt, score):
     attempt.score = score
     attempt.submitted_at = min(timezone.now(), attempt.deadline)
     attempt.save(update_fields=['status', 'score', 'submitted_at'])
+    if score is None and attempt.exam.paper_type == Exam.Paper.CQ_PAPER and os.getenv('AI_MARKING') == 'True':
+        from . import ai_marking
+        transaction.on_commit(lambda: ai_marking.queue(attempt.id))
     return attempt
 
 

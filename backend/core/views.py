@@ -17,13 +17,14 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from . import exam_service as service
-from . import papers
+from . import papers, scheduling
 from .models import AnswerPhoto, Attempt, Exam, PaperPage, Student
 
 
 @api_view(['GET'])
 def exam_list(request):
     service.finalize_expired(request.user)
+    scheduling.make_due_exams()
     now = timezone.now()
     attempts = {a.exam_id: a for a in Attempt.objects.filter(student=request.user)}
     data = []
@@ -233,7 +234,9 @@ MAX_PHOTOS = 30
 
 
 def _jpeg(data):
-    response = HttpResponse(bytes(data), content_type='image/jpeg')
+    kind = 'image/svg+xml' if bytes(data).startswith(b'<svg') else 'image/jpeg'
+    response = HttpResponse(bytes(data), content_type=kind)
+    response['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'"
     response['Cache-Control'] = 'private, max-age=3600'
     return response
 

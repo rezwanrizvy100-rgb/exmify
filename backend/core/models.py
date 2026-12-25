@@ -161,3 +161,21 @@ class AnswerPhoto(models.Model):
 
     class Meta:
         ordering = ['id']
+
+
+class ExamSchedule(models.Model):
+    """A repeating MCQ test. Exams are made from it when a student or teacher opens the site."""
+    title = models.CharField(max_length=140)
+    kind = models.CharField(max_length=3, choices=[('mcq', 'MCQ'), ('cq', 'CQ (written)')], default='mcq')
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
+    chapter = models.CharField(max_length=120, blank=True)
+    days = models.CharField(max_length=20)  # weekday numbers, Monday is 0, e.g. "4,6"
+    opens_time = models.TimeField()
+    open_hours = models.PositiveSmallIntegerField(default=24)
+    duration_minutes = models.PositiveSmallIntegerField()
+    question_count = models.PositiveSmallIntegerField()
+    is_active = models.BooleanField(default=True)
+    last_opens = models.DateTimeField(null=True, blank=True, editable=False)
+
+    def __str__(self):
+        return self.title

@@ -2,10 +2,10 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.urls import path
-from django.utils.html import format_html_join
+from django.utils.html import format_html, format_html_join
 
-from . import papers, question_admin
-from .models import Attempt, Exam, Option, PaperPage, Question, Student, Subject
+from . import ai_marking, papers, question_admin, scheduling
+from .models import Attempt, Exam, ExamSchedule, Option, PaperPage, Question, Student, Subject
 
 
 @admin.register(Student)
@@ -174,8 +174,21 @@ class AttemptAdmin(admin.ModelAdmin):
     form = AttemptForm
     list_display = ['student', 'exam', 'status', 'score', 'started_at']
     list_filter = ['status', 'exam']
-    fields = ['student', 'exam', 'status', 'started_at', 'submitted_at', 'answer_pages', 'score']
-    readonly_fields = ['student', 'exam', 'status', 'started_at', 'submitted_at', 'answer_pages']
+    fields = ['student', 'exam', 'status', 'started_at', 'submitted_at', 'answer_pages', 'ai_notes', 'score']
+    actions = ['mark_with_ai']
+    readonly_fields = ['student', 'exam', 'status', 'started_at', 'submitted_at', 'answer_pages', 'ai_notes']
+
+    @admin.display(description='AI marking notes')
+    def ai_notes(self, attempt):
+        return format_html('<div style="white-space:pre-wrap">{}</div>', attempt.sheet.get('ai') or 'None')
+
+    @admin.action(description='Mark with AI (CQ waiting for marks)', permissions=['change'])
+    def mark_with_ai(self, request, queryset):
+        ids = list(queryset.filter(status=Attempt.Status.SUBMITTED, exam__paper_type=Exam.Paper.CQ_PAPER)
+                   .values_list('id', flat=True))
+        for attempt_id in ids:
+            ai_marking.queue(attempt_id)
+        self.message_user(request, f'Marking {len(ids)} attempts. Refresh in a minute or two.')
 
     @admin.display(description='Uploaded answer pages (click to enlarge)')
     def answer_pages(self, attempt):
@@ -193,3 +206,51 @@ class AttemptAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Subject)
+
+
+WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+
+class ScheduleForm(forms.ModelForm):
+    days = forms.MultipleChoiceField(
+        choices=[(str(n), name) for n, name in enumerate(WEEKDAYS)], widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        model = ExamSchedule
+        fields = '__all__'
+        help_texts = {
+            'chapter': 'Leave blank to use the whole subject. Otherwise type it exactly as on the questions.',
+            'opens_time': 'Bangladesh time.',
+            'open_hours': 'How long students can start the exam.',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.initial['days'] = self.instance.days.split(',')
+
+    def clean_days(self):
+        return ','.join(self.cleaned_data['days'])
+
+    def clean(self):
+        data = super().clean()
+        for name in ('open_hours', 'duration_minutes', 'question_count'):
+            if data.get(name) == 0:
+                self.add_error(name, 'Must be more than 0.')
+        return data
+
+
+@admin.register(ExamSchedule)
+class ExamScheduleAdmin(admin.ModelAdmin):
+    form = ScheduleForm
+    list_display = ['title', 'kind', 'subject', 'chapter', 'opens_time', 'question_count', 'is_active']
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if obj.is_active and obj.kind == 'cq':
+            scheduling.make_due_exams()
+        elif obj.is_active:
+            if not scheduling.pick_questions(obj):
+                self.message_user(request, 'Not enough questions yet. With AUTO_QUESTIONS=True the AI '
+                                           'is writing them now; otherwise add more.', level='warning')
+            scheduling.make_due_exams()
