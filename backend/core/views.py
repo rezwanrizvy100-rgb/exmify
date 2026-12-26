@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -34,6 +35,10 @@ def hidden_for(student, subject):
     return any(subject.startswith(names) for group, names in GROUP_SUBJECTS.items() if group != student.group)
 
 
+def visible_exams(user):
+    return Exam.objects.select_related('subject').filter(Q(created_by=None) | Q(created_by=user))
+
+
 @api_view(['GET'])
 def exam_list(request):
     service.finalize_expired(request.user)
@@ -43,6 +48,8 @@ def exam_list(request):
     data = []
 
     for exam in Exam.objects.filter(is_published=True).select_related('subject'):
+        if exam.created_by_id not in (None, request.user.id):
+            continue
         if hidden_for(request.user, exam.subject.name):
             continue
         if now < exam.opens_at:
@@ -108,7 +115,7 @@ def error_response(error):
 @api_view(['GET'])
 def exam_detail(request, exam_id):
     """Everything the "Start Exam?" screen needs. Starts nothing."""
-    exam = get_object_or_404(Exam.objects.select_related('subject'), pk=exam_id, is_published=True)
+    exam = get_object_or_404(visible_exams(request.user), pk=exam_id, is_published=True)
     service.finalize_expired(request.user)
     attempt = Attempt.objects.filter(student=request.user, exam=exam).first()
     now = timezone.now()
@@ -130,7 +137,7 @@ def exam_detail(request, exam_id):
 
 @api_view(['POST'])
 def exam_start(request, exam_id):
-    exam = get_object_or_404(Exam.objects.select_related('subject'), pk=exam_id, is_published=True)
+    exam = get_object_or_404(visible_exams(request.user), pk=exam_id, is_published=True)
     try:
         attempt = service.start_attempt(request.user, exam)
         with transaction.atomic():

@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.urls import path, re_path
 from django.views.static import serve
 
-from core import views
+from core import custom, views
 
 # Some Windows PCs send .js with the wrong type, which breaks ES modules.
 mimetypes.add_type('text/javascript', '.js')
@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/profile/', views.profile),
     path('api/password/', views.change_password),
     path('api/exams/', views.exam_list),
+    path('api/custom-exam/', custom.custom_exam),
     path('api/exams/<int:exam_id>/', views.exam_detail),
     path('api/exams/<int:exam_id>/start/', views.exam_start),
     path('api/attempts/<int:attempt_id>/', views.attempt_detail),

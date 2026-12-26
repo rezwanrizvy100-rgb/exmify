@@ -93,6 +93,8 @@ class Exam(models.Model):
     question_count = models.PositiveSmallIntegerField()
     question_pool = models.ManyToManyField(Question, blank=True)
     is_published = models.BooleanField(default=False)
+    # Empty for teacher exams. Set when a student makes a practice exam.
+    created_by = models.ForeignKey(Student, on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         ordering = ['opens_at']

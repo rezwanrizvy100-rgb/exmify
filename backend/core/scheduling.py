@@ -36,7 +36,8 @@ def _bank(schedule):
 
 
 def unused_count(schedule):
-    return _bank(schedule).filter(exam__isnull=True).count()
+    used = Exam.question_pool.through.objects.filter(exam__created_by=None).values('question_id')
+    return _bank(schedule).exclude(id__in=used).count()
 
 
 def pick_questions(schedule):
@@ -45,7 +46,7 @@ def pick_questions(schedule):
     ids = list(bank.values_list('id', flat=True))
     if len(ids) < schedule.question_count:
         return []
-    used = set(Exam.question_pool.through.objects.filter(question_id__in=ids)
+    used = set(Exam.question_pool.through.objects.filter(question_id__in=ids, exam__created_by=None)
                .values_list('question_id', flat=True))
     random.shuffle(ids)
     ids.sort(key=lambda i: i in used)  # stable: unused first, each group still shuffled
