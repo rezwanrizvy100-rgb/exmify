@@ -43,6 +43,13 @@
       <form id="nameForm">
         <label for="full_name">Full name</label>
         <input id="full_name" name="full_name" autocomplete="name" minlength="2" maxlength="120" required>
+        <label for="group">Group</label>
+        <select id="group" name="group">
+          <option value="">Not selected</option>
+          <option value="science">Science</option>
+          <option value="arts">Arts</option>
+          <option value="commerce">Commerce</option>
+        </select>
         <p class="message" role="status"></p>
         <button class="btn btn-primary" type="submit">Save changes</button>
       </form>

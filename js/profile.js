@@ -14,6 +14,7 @@ function draw(student) {
     timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric' });
   $('taken').textContent = student.exams_taken;
   $('full_name').value = student.full_name;
+  $('group').value = student.group;
 }
 
 function handle(form, action, done) {
