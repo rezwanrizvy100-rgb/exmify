@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Community | EXMIFY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
+  .wrap h1, .wrap h2 { margin: 16px 0 8px; }
+  .box { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+  .field { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .reply { border-left: 3px solid var(--border); padding-left: 10px; margin: 10px 0; }
+  .link { background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+</style>
+</head>
+<body>
+<header class="navbar"><div class="nav-inner">
+  <a href="index.html" class="logo">EXMIFY</a>
+  <div class="nav-right"><a class="profile-link" href="dashboard.html">Dashboard</a></div>
+</div></header>
+<main class="wrap">
+  <h1>Community</h1>
+  <p id="message" role="status"></p>
+
+  <details class="box">
+    <summary>Friends</summary>
+    <form id="friendForm" class="row">
+      <input class="field" name="student_id" placeholder="Friend's Student ID" required>
+      <button class="btn" type="submit">Add friend</button>
+    </form>
+    <div id="friends"></div>
+  </details>
+
+  <form id="postForm" class="box">
+    <textarea class="field" name="text" rows="3" maxlength="1000" placeholder="Ask a question or share something" required></textarea>
+    <button class="btn btn-primary" type="submit">Post</button>
+  </form>
+  <div id="feed" aria-live="polite"></div>
+</main>
+<script type="module" src="js/community.js"></script>
+</body>
+</html>

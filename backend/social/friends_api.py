@@ -22,8 +22,7 @@ def overview(me):
     rows = list(Friendship.objects.filter(Q(sender=me) | Q(receiver=me))
                 .select_related('sender', 'receiver'))
     others = {r.id: r.receiver if r.sender_id == me.id else r.sender for r in rows}
-    groups = {g.student_id: g.group for g in StudentGroup.objects.filter(
-        student__in=[me, *others.values()])}
+    groups = {s.id: s.group for s in [me, *others.values()]}
     data = {'group': groups.get(me.id, ''), 'friends': [], 'incoming': [], 'outgoing': []}
 
     for row in rows:

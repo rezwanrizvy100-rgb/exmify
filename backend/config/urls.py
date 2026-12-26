@@ -6,6 +6,7 @@ from django.urls import path, re_path
 from django.views.static import serve
 
 from core import custom, views
+from social import friends_api as social_views, posts
 
 # Some Windows PCs send .js with the wrong type, which breaks ES modules.
 mimetypes.add_type('text/javascript', '.js')
@@ -20,6 +21,14 @@ urlpatterns = [
     path('api/logout/', views.logout_view),
     path('api/profile/', views.profile),
     path('api/password/', views.change_password),
+    path('api/posts/', posts.posts),
+    path('api/posts/<int:post_id>/comment/', posts.add_comment),
+    path('api/posts/<int:post_id>/delete/', posts.delete_post),
+    path('api/comments/<int:comment_id>/delete/', posts.delete_comment),
+    path('api/social/', social_views.social),
+    path('api/social/add/', social_views.add_friend),
+    path('api/social/accept/', social_views.accept_friend),
+    path('api/social/remove/', social_views.remove_friend),
     path('api/exams/', views.exam_list),
     path('api/custom-exam/', custom.custom_exam),
     path('api/exams/<int:exam_id>/', views.exam_detail),
@@ -34,7 +43,7 @@ urlpatterns = [
 
     # Frontend pages. Only these files and folders are public, never backend/.
     path('', serve, {'document_root': FRONTEND, 'path': 'index.html'}),
-    re_path(r'^(?P<path>(index|dashboard|exam|results|login|register|profile)\.html)$', serve,
+    re_path(r'^(?P<path>(index|dashboard|exam|results|login|register|profile|community)\.html)$', serve,
             {'document_root': FRONTEND}),
     *[re_path(rf'^{folder}/(?P<path>.*)$', serve, {'document_root': FRONTEND / folder})
       for folder in ('css', 'js', 'assets')],
