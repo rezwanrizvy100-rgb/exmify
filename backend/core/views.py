@@ -21,6 +21,19 @@ from . import papers, scheduling
 from .models import AnswerPhoto, Attempt, Exam, PaperPage, Student
 
 
+GROUP_SUBJECTS = {
+    'science': ('Physics', 'Chemistry', 'Biology', 'Higher Math'),
+    'commerce': ('Accounting', 'Business Organisation', 'Finance', 'Production Management'),
+    'arts': ('Civics', 'Logic', 'Sociology', 'Social Work', 'Islamic', 'History', 'Geography', 'Psychology'),
+}
+
+
+def hidden_for(student, subject):
+    if student.is_staff or not student.group:
+        return False
+    return any(subject.startswith(names) for group, names in GROUP_SUBJECTS.items() if group != student.group)
+
+
 @api_view(['GET'])
 def exam_list(request):
     service.finalize_expired(request.user)
@@ -30,6 +43,8 @@ def exam_list(request):
     data = []
 
     for exam in Exam.objects.filter(is_published=True).select_related('subject'):
+        if hidden_for(request.user, exam.subject.name):
+            continue
         if now < exam.opens_at:
             status = 'upcoming'
         elif now < exam.closes_at:
