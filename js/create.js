@@ -31,7 +31,8 @@ async function waitFor(job) {
   }
 }
 
-$('createBtn').addEventListener('click', async () => {
+$('createBtn').addEventListener('click', async (event) => {
+  event.preventDefault();
   $('createMessage').textContent = '';
   $('createSubmit').disabled = true;
   $('createDialog').showModal();
@@ -58,3 +59,11 @@ $('createForm').addEventListener('submit', async (event) => {
     $('createSubmit').disabled = false;
   }
 });
+
+// Look exactly like the tabs that are not selected.
+const tabStyle = getComputedStyle(document.querySelector('[data-view="previous"]'));
+for (const name of ['font', 'color', 'padding', 'margin', 'line-height', 'background-color',
+  'border-top', 'border-right', 'border-bottom', 'border-left']) {
+  $('createBtn').style.setProperty(name, tabStyle.getPropertyValue(name));
+}
+$('createBtn').style.textDecoration = 'none';
