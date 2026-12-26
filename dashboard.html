@@ -48,6 +48,14 @@
       <input id="createCount" name="count" type="number" min="5" max="50" value="25" required style="width:100%;padding:8px"></p>
     <p><label for="createMinutes">Minutes (5 to 120)</label><br>
       <input id="createMinutes" name="minutes" type="number" min="5" max="120" value="25" required style="width:100%;padding:8px"></p>
+    <p><label><input id="createAI" name="ai" type="checkbox"> Write new questions with AI</label></p>
+    <div id="aiFields" hidden>
+      <p><label for="createChapter">Chapter (optional)</label><br>
+        <input id="createChapter" name="chapter" maxlength="120" style="width:100%;padding:8px"></p>
+      <p><label for="createLanguage">Language</label><br>
+        <select id="createLanguage" name="language" style="width:100%;padding:8px">
+          <option>Bangla</option><option>English</option></select></p>
+    </div>
     <p id="createMessage" role="status"></p>
     <div class="actions">
       <button class="btn" type="button" id="createCancel">Cancel</button>

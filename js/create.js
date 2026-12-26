@@ -7,16 +7,37 @@ const fail = (error) => {
   $('createMessage').textContent = error.message;
 };
 
+let subjects = [];
+
+function fill() {
+  const ai = $('createAI').checked;
+  $('aiFields').hidden = !ai;
+  const list = subjects.filter((s) => ai || s.available >= 5);
+  $('createSubject').replaceChildren(...list.map(
+    (s) => new Option(ai ? s.name : `${s.name} (${s.available} questions)`, s.id)));
+  $('createSubmit').disabled = list.length === 0;
+  $('createMessage').textContent = list.length ? '' : 'No subject has enough questions yet. Try AI.';
+}
+
+$('createAI').addEventListener('change', fill);
+
+async function waitFor(job) {
+  $('createMessage').textContent = 'AI is writing and checking your questions. This can take a few minutes. Keep this page open.';
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    const result = await api(`/api/custom-exam/?job=${job}`);
+    if (result.state === 'done') return result;
+    if (result.state === 'error') throw new Error(result.error);
+  }
+}
+
 $('createBtn').addEventListener('click', async () => {
   $('createMessage').textContent = '';
   $('createSubmit').disabled = true;
   $('createDialog').showModal();
   try {
-    const subjects = await api('/api/custom-exam/');
-    $('createSubject').replaceChildren(...subjects.map(
-      (s) => new Option(`${s.name} (${s.available} questions)`, s.id)));
-    $('createSubmit').disabled = subjects.length === 0;
-    if (!subjects.length) $('createMessage').textContent = 'No subject has enough questions yet.';
+    subjects = await api('/api/custom-exam/');
+    fill();
   } catch (error) {
     fail(error);
   }
@@ -28,7 +49,8 @@ $('createForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   $('createSubmit').disabled = true;
   try {
-    const exam = await api('/api/custom-exam/', Object.fromEntries(new FormData(event.target)));
+    let exam = await api('/api/custom-exam/', Object.fromEntries(new FormData(event.target)));
+    if (exam.job) exam = await waitFor(exam.job);
     try { sessionStorage.setItem('exmify:start', exam.id); } catch { /* exam page asks */ }
     openExam(exam.id);
   } catch (error) {
