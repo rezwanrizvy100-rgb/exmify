@@ -10,7 +10,6 @@ function fail(error) {
 function draw(student) {
   $('name').textContent = student.full_name;
   $('studentId').textContent = student.student_id;
-  $('batch').textContent = `HSC ${student.batch}`;
   $('joined').textContent = new Date(student.joined).toLocaleDateString('en-GB', {
     timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric' });
   $('taken').textContent = student.exams_taken;

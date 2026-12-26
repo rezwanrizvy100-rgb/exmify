@@ -22,3 +22,21 @@ input,select{font:inherit;font-size:16px;color:var(--text);border:1px solid var(
 .message:empty{display:none}
 .logout{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;color:#B42318}
 .logout .icon{color:inherit}
+
+/* Cleaner layout: one type scale, quiet borders, no decorative icons */
+.profile{max-width:560px}
+.card{border-radius:8px;padding:20px;margin-bottom:12px}
+.card h2{font-size:15px;margin-bottom:16px}
+.card h2 .icon,.stats .icon{display:none}
+.hero{background:#fff;gap:16px}
+.hero h2{font-size:20px}
+.avatar.big{width:64px;height:64px}
+.stats{grid-template-columns:none;grid-auto-columns:1fr;grid-auto-flow:column;gap:0;border:1px solid var(--border);border-radius:8px}
+.stats .card{border:0;border-radius:0;padding:14px 8px}
+.stats .card+.card{border-left:1px solid var(--border)}
+.stats dt{font-size:13px;margin:0 0 2px}
+.stats dd{font-size:15px}
+input,select{background:#fff;border-radius:6px;min-height:44px}
+form .btn{align-self:flex-start;min-height:42px;border-radius:6px}
+.logout{min-height:44px;border-radius:6px}
+@media(max-width:480px){form .btn{align-self:stretch}}
