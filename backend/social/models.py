@@ -31,7 +31,9 @@ class Friendship(models.Model):
 
 class Post(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
-    text = models.CharField(max_length=1000)
+    text = models.CharField(max_length=1000, blank=True)
+    image = models.BinaryField(null=True, blank=True)
+    likes = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='+')
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

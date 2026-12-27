@@ -9,40 +9,54 @@
 <link rel="stylesheet" href="css/global.css">
 <link rel="stylesheet" href="css/components.css">
 <style>
-  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
-  .wrap h1, .wrap h2 { margin: 16px 0 8px; }
-  .box { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
-  .field { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
-  .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; }
+  body { background: var(--soft); }
+  .navbar { background: #fff; }
+  .layout { display: grid; grid-template-columns: minmax(0, 620px) 300px; gap: 20px; justify-content: center; padding: 20px 12px; align-items: start; }
+  @media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 620px); } .side { order: -1; } }
+  .box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .head, .row, .actions-bar, .comment { display: flex; gap: 10px; align-items: center; }
+  .row { flex-wrap: wrap; margin: 8px 0; }
+  .avatar-s { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+  .field { flex: 1; min-width: 0; width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--soft); font: inherit; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; }
+  .photo { display: block; width: 100%; border-radius: 8px; margin: 8px 0; }
   .muted { color: var(--muted); font-size: 13px; }
-  .reply { border-left: 3px solid var(--border); padding-left: 10px; margin: 10px 0; }
-  .link { background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .actions-bar { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 8px 0; }
+  .act { flex: 1; background: none; border: 0; padding: 9px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .act[aria-pressed="true"] { color: #1677ff; }
+  .comment { align-items: flex-start; margin: 10px 0; }
+  .bubble { background: var(--soft); border-radius: 16px; padding: 8px 12px; min-width: 0; }
+  .bubble .text { margin: 2px 0 0; }
+  .link { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .push { margin-left: auto; }
 </style>
 </head>
 <body>
 <header class="navbar"><div class="nav-inner">
   <a href="index.html" class="logo">EXMIFY</a>
-  <div class="nav-right"><a class="profile-link" href="dashboard.html">Dashboard</a></div>
+  <div class="nav-right"><a class="profile-link" href="dashboard.html">Dashboard</a> <a class="profile-link" href="profile.html">Profile</a></div>
 </div></header>
-<main class="wrap">
-  <h1>Community</h1>
-  <p id="message" role="status"></p>
-
-  <details class="box">
-    <summary>Friends</summary>
+<main class="layout">
+  <section>
+    <p id="message" role="status"></p>
+    <form id="postForm" class="box">
+      <div class="head"><img id="me" class="avatar-s" src="assets/images/default-avatar.svg" alt="">
+        <textarea class="field" name="text" rows="2" maxlength="1000" placeholder="What is on your mind?"></textarea></div>
+      <div class="row">
+        <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png"></label>
+        <button class="btn btn-primary push" type="submit">Post</button>
+      </div>
+    </form>
+    <div id="feed" aria-live="polite"></div>
+  </section>
+  <aside class="side box">
+    <h2>Friends</h2>
     <form id="friendForm" class="row">
-      <input class="field" name="student_id" placeholder="Friend's Student ID" required>
-      <button class="btn" type="submit">Add friend</button>
+      <input class="field" name="student_id" placeholder="Student ID" required>
+      <button class="btn" type="submit">Add</button>
     </form>
     <div id="friends"></div>
-  </details>
-
-  <form id="postForm" class="box">
-    <textarea class="field" name="text" rows="3" maxlength="1000" placeholder="Ask a question or share something" required></textarea>
-    <button class="btn btn-primary" type="submit">Post</button>
-  </form>
-  <div id="feed" aria-live="polite"></div>
+  </aside>
 </main>
 <script type="module" src="js/community.js"></script>
 </body>
