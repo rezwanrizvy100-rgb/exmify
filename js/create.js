@@ -10,6 +10,9 @@ const fail = (error) => {
 let subjects = [];
 
 function fill() {
+  const cq = $('createKind').value === 'cq';
+  if (cq) $('createAI').checked = true;
+  $('createAI').disabled = cq; // written questions are always new
   const ai = $('createAI').checked;
   $('aiFields').hidden = !ai;
   const list = subjects.filter((s) => ai || s.available >= 5);
@@ -20,6 +23,18 @@ function fill() {
 }
 
 $('createAI').addEventListener('change', fill);
+
+$('createKind').addEventListener('change', () => {
+  const cq = $('createKind').value === 'cq';
+  const set = (id, text, min, max, value) => {
+    document.querySelector(`label[for="${id}"]`).textContent = `${text} (${min} to ${max})`;
+    Object.assign($(id), { min, max, value });
+  };
+  set('createCount', 'Questions', cq ? 1 : 5, cq ? 7 : 50, cq ? 3 : 25);
+  set('createMinutes', 'Minutes', 5, cq ? 180 : 120, cq ? 60 : 25);
+  if (!cq) $('createAI').checked = false;
+  fill();
+});
 
 async function waitFor(job) {
   $('createMessage').textContent = 'AI is writing and checking your questions. This can take a few minutes. Keep this page open.';

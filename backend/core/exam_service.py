@@ -269,7 +269,7 @@ def took_part(attempt):
 
 def can_see_solution(attempt):
     # Only after the window closes, so nobody can pass answers to someone still writing.
-    return (not is_open(attempt) and timezone.now() >= attempt.exam.closes_at + GRACE
+    return (not is_open(attempt) and (attempt.exam.created_by_id is not None or timezone.now() >= attempt.exam.closes_at + GRACE)
             and took_part(attempt))
 
 

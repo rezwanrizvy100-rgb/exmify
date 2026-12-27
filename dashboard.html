@@ -43,6 +43,9 @@
 <dialog id="createDialog" aria-labelledby="createTitle">
   <h2 id="createTitle">Create your exam</h2>
   <form id="createForm">
+    <p><label for="createKind">Type</label><br>
+      <select id="createKind" name="kind" style="width:100%;padding:8px">
+        <option value="mcq">MCQ</option><option value="cq">CQ (written)</option></select></p>
     <p><label for="createSubject">Subject</label><br>
       <select id="createSubject" name="subject" required style="width:100%;padding:8px"></select></p>
     <p><label for="createCount">Questions (5 to 50)</label><br>

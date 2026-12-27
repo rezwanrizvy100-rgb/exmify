@@ -25,7 +25,7 @@ const answersLink = (exam) => (exam.solution_ready
 function side(exam) {
   if (view === 'live') {
     if (exam.attempted && !exam.in_progress) {
-      return exam.score !== null ? `Score ${escapeHtml(exam.score)}` : 'Submitted';
+      return (exam.score !== null ? `Score ${escapeHtml(exam.score)}` : 'Submitted') + answersLink(exam);
     }
     return `<p class="live">Closes in ${timeUntil(exam.closes)}</p>
       <button class="btn btn-primary" data-id="${exam.id}">${exam.in_progress ? 'Resume' : 'Start'} exam</button>`;

@@ -14,8 +14,9 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from . import ai_questions
-from .auto_questions import verified
-from .models import Exam, Question, Student, Subject
+from .auto_questions import CQ_CHECK_SCHEMA, verified
+from .cq_pages import svg_page
+from .models import Exam, PaperPage, Question, Student, Subject
 from .question_import import COLUMNS, import_questions
 from .views import hidden_for
 
@@ -64,11 +65,48 @@ def write_questions(subject, chapter, count, language):
     return [i for i in ids if i in allowed][:count]
 
 
-def run_job(key, user_id, subject_id, chapter, count, minutes, language):
+CQ_MAX_QUESTIONS = 7
+
+
+def make_cq(user, subject, chapter, count, minutes, language):
+    """AI writes creative questions, a second call checks them. Returns the exam, or None."""
+    items = ai_questions.generate_cq(subject, chapter, min(count + 1, 11), language, 'NCTB HSC board style.')
+    listing = '\\n\\n'.join(
+        f'Question {n}\\n' + '\\n'.join(f'{k}: {v}' for k, v in q.items()) for n, q in enumerate(items, 1))
+    checks = ai_questions._ask(
+        'Check each creative question and its model answers. Solve the calculations yourself. Set ok '
+        'to false if anything is wrong, unclear, missing data or needs a figure.\\n\\n' + listing,
+        (), CQ_CHECK_SCHEMA)
+    passed = {c['number'] for c in checks if c['ok']}
+    good = [q for n, q in enumerate(items, 1) if n in passed][:count]
+    if not good:
+        return None
+    a, b, c, d = ('a', 'b', 'c', 'd') if language == 'English' else ('\u0995', '\u0996', '\u0997', '\u0998')
+    with transaction.atomic():
+        now = timezone.now()
+        exam = Exam.objects.create(
+            created_by=user, subject=subject, title=f'My {subject.name} CQ practice'[:160],
+            paper_type=Exam.Paper.CQ_PAPER, total_marks=10 * len(good), question_count=len(good),
+            opens_at=now, closes_at=now + timedelta(days=1), duration_minutes=minutes, is_published=True)
+        for n, q in enumerate(good, 1):
+            paper = [f'{n}. {q["stem"]}', f'{a}) {q["ka"]}  [1]', f'{b}) {q["kha"]}  [2]',
+                     f'{c}) {q["ga"]}  [3]', f'{d}) {q["gha"]}  [4]']
+            answers = [f'{n}.', f'{a}) {q["answer_ka"]}', f'{b}) {q["answer_kha"]}',
+                       f'{c}) {q["answer_ga"]}', f'{d}) {q["answer_gha"]}']
+            PaperPage.objects.create(exam=exam, position=n, image=svg_page(paper))
+            PaperPage.objects.create(exam=exam, position=n, image=svg_page(answers), is_answer=True)
+    return exam
+
+
+def run_job(key, user_id, subject_id, chapter, count, minutes, language, kind='mcq'):
     try:
         subject = Subject.objects.get(pk=subject_id)
-        ids = write_questions(subject, chapter, count, language)
-        if len(ids) < 5:
+        ids = [] if kind == 'cq' else write_questions(subject, chapter, count, language)
+        if kind == 'cq':
+            exam = make_cq(Student.objects.get(pk=user_id), subject, chapter, count, minutes, language)
+            result = ({'state': 'done', 'id': exam.id} if exam else
+                      {'state': 'error', 'error': 'The AI questions did not pass the check. Try again.'})
+        elif len(ids) < 5:
             result = {'state': 'error', 'error': 'The AI could not write enough correct questions. Try again.'}
         else:
             user = Student.objects.get(pk=user_id)
@@ -106,7 +144,10 @@ def custom_exam(request):
         return Response({'error': 'Fill in all the fields.'}, status=400)
     if hidden_for(user, subject.name):
         return Response({'error': 'That subject is not in your group.'}, status=400)
-    if not 5 <= count <= 50 or not 5 <= minutes <= 120:
+    cq = request.data.get('kind') == 'cq'
+    if cq and (not 1 <= count <= CQ_MAX_QUESTIONS or not 5 <= minutes <= 180):
+        return Response({'error': 'For CQ, choose 1 to 7 questions and 5 to 180 minutes.'}, status=400)
+    if not cq and (not 5 <= count <= 50 or not 5 <= minutes <= 120):
         return Response({'error': 'Choose 5 to 50 questions and 5 to 120 minutes.'}, status=400)
 
     with transaction.atomic():
@@ -114,7 +155,7 @@ def custom_exam(request):
         if Exam.objects.filter(created_by=user,
                                opens_at__gt=timezone.now() - timedelta(days=1)).count() >= DAILY_LIMIT:
             return Response({'error': f'You can create {DAILY_LIMIT} exams a day.'}, status=429)
-        if not request.data.get('ai'):
+        if not cq and not request.data.get('ai'):
             ids = available(subject)
             if len(ids) < count:
                 return Response({'error': f'Only {len(ids)} questions are available for this subject.'}, status=400)
@@ -136,5 +177,5 @@ def custom_exam(request):
     job = uuid.uuid4().hex
     key = f'aijob:{user.pk}:{job}'
     cache.set(key, {'state': 'working'}, 30 * 60)
-    _queue.submit(run_job, key, user.pk, subject.pk, chapter, count, minutes, language)
+    _queue.submit(run_job, key, user.pk, subject.pk, chapter, count, minutes, language, 'cq' if cq else 'mcq')
     return Response({'job': job}, status=202)
