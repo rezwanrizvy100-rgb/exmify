@@ -20,6 +20,8 @@ urlpatterns = [
     path('api/register/', views.register_view),
     path('api/logout/', views.logout_view),
     path('api/profile/', views.profile),
+    path('api/profile/photo/', views.profile_photo),
+    path('api/profile/photo/delete/', views.profile_photo_delete),
     path('api/password/', views.change_password),
     path('api/posts/', posts.posts),
     path('api/posts/<int:post_id>/comment/', posts.add_comment),

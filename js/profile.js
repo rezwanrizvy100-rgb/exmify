@@ -14,6 +14,8 @@ function draw(student) {
     timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric' });
   $('taken').textContent = student.exams_taken;
   $('full_name').value = student.full_name;
+  $('avatar').src = student.has_photo ? `/api/profile/photo/?t=${Date.now()}` : 'assets/images/default-avatar.svg';
+  $('photoRemove').hidden = !student.has_photo;
   $('group').value = student.group;
 }
 
@@ -59,3 +61,33 @@ try {
 } catch (error) {
   $('status').textContent = fail(error) ?? '';
 }
+
+// ---------- profile picture ----------
+async function sendPhoto(url, body, done) {
+  $('photoMessage').textContent = 'Please wait...';
+  try {
+    const token = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? '';
+    const response = await fetch(url, { method: 'POST', body, headers: { 'X-CSRFToken': token } });
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('Could not save. Log out, log in again and retry.');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Could not save the picture.');
+    draw(data);
+    $('photoMessage').textContent = done;
+  } catch (error) {
+    $('photoMessage').textContent = error.message;
+  }
+  $('photoInput').value = '';
+}
+
+$('photoInput').addEventListener('change', () => {
+  const file = $('photoInput').files[0];
+  if (!file) return;
+  const body = new FormData();
+  body.append('photo', file);
+  sendPhoto('/api/profile/photo/', body, 'Picture saved.');
+});
+
+$('photoRemove').addEventListener('click',
+  () => sendPhoto('/api/profile/photo/delete/', new FormData(), 'Picture removed.'));

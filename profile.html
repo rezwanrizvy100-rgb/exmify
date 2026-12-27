@@ -26,11 +26,19 @@
   <p id="status" role="status">Loading…</p>
   <div id="content" hidden>
     <section class="card hero">
-      <img class="avatar big" src="assets/images/default-avatar.svg" alt="">
+      <img id="avatar" style="object-fit:cover" class="avatar big" src="assets/images/default-avatar.svg" alt="">
       <div>
         <h2 id="name"></h2>
         <p class="muted">ID: <span id="studentId"></span></p>
       </div>
+    </section>
+
+    <section class="card">
+      <h2>Profile picture</h2>
+      <p><label for="photoInput">Choose a JPG or PNG (under 8 MB)</label><br>
+        <input id="photoInput" type="file" accept="image/jpeg,image/png"></p>
+      <p id="photoMessage" role="status"></p>
+      <button class="btn" type="button" id="photoRemove" hidden>Remove picture</button>
     </section>
 
     <dl class="stats">
