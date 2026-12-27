@@ -331,6 +331,9 @@ def _profile(student):
         'student_id': student.student_id,
         'batch': student.batch,
         'group': student.group,
+        'gender': student.gender,
+        'college': student.college,
+        'bio': student.bio,
         'has_photo': bool(student.photo),
         'joined': student.date_joined,
         'exams_taken': Attempt.objects.filter(student=student)
@@ -350,9 +353,17 @@ def profile(request):
         group = request.data.get('group', request.user.group)
         if group not in ['', *Student.Group.values]:
             return Response({'error': 'Choose Science, Arts or Commerce.'}, status=400)
+        gender = str(request.data.get('gender', request.user.gender))
+        if gender not in ['', 'male', 'female', 'private']:
+            return Response({'error': 'Choose a gender from the list.'}, status=400)
+        college = ' '.join(str(request.data.get('college', request.user.college)).split())
+        bio = str(request.data.get('bio', request.user.bio)).strip()
+        if len(college) > 120 or len(bio) > 200:
+            return Response({'error': 'College or bio is too long.'}, status=400)
+        request.user.gender, request.user.college, request.user.bio = gender, college, bio
         request.user.full_name = name
         request.user.group = group
-        request.user.save(update_fields=['full_name', 'group'])
+        request.user.save(update_fields=['full_name', 'group', 'gender', 'college', 'bio'])
     return Response(_profile(request.user))
 
 

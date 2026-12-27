@@ -30,6 +30,10 @@ class Student(AbstractUser):
         COMMERCE = 'commerce', 'Commerce'
 
     group = models.CharField(max_length=10, choices=Group.choices, blank=True)
+    gender = models.CharField(max_length=10, blank=True, choices=[
+        ('male', 'Male'), ('female', 'Female'), ('private', 'Prefer not to say')])
+    college = models.CharField(max_length=120, blank=True)
+    bio = models.CharField(max_length=200, blank=True)
     photo = models.BinaryField(null=True, blank=True)  # small JPEG profile picture
 
     USERNAME_FIELD = 'student_id'
