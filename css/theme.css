@@ -1,8 +1,0 @@
-/* Bootstrap sits in a low layer, so your own CSS always wins over it. */
-@import url("bootstrap.css") layer(vendor);
-
-body { background: radial-gradient(1100px 500px at 8% -10%, #e8f1ff, transparent 70%), radial-gradient(900px 500px at 100% 0, #f0ebff, transparent 70%), #f8fafc !important; background-attachment: fixed !important; }
-input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { border: 1px solid #d0d9e6; border-radius: 12px; transition: border-color .2s, box-shadow .2s; }
-input:focus, select:focus, textarea:focus { outline: 0; border-color: #1677ff; box-shadow: 0 0 0 4px rgba(22,119,255,.14); }
-main button { border-radius: 12px; transition: filter .2s, box-shadow .2s; }
-main button:hover { filter: brightness(1.05); box-shadow: 0 6px 18px rgba(16,24,40,.12); }
