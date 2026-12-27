@@ -1,3 +1,4 @@
+import { api } from './api.js';
 import { getExams, statusOf } from './exams.js';
 import { timeUntil } from './timer.js';
 import { setupTabs, openExam } from './navigation.js';
@@ -48,7 +49,7 @@ function escapeHtml(value) {
 
 function render(animate = false) {
   list.classList.toggle('enter', animate); // not on the 30-second refresh
-  const rows = exams.filter((e) => statusOf(e) === view)
+  const rows = exams.filter((e) => statusOf(e) === view && matchesGroup(e))
     .sort((a, b) => view === 'previous' ? b.opens - a.opens : a.opens - b.opens);
   list.innerHTML = rows.map((e) => `<article class="exam">
     <div><h2>${escapeHtml(e.title)}</h2>
@@ -79,6 +80,23 @@ document.getElementById('confirmBtn').addEventListener('click', () => {
   dialog.close();
   render();
 });
+
+// Subjects that belong to one group. Everything else (Bangla, English, ICT...) is for all.
+const GROUP_SUBJECTS = {
+  science: ['Physics', 'Chemistry', 'Biology', 'Higher Math'],
+  commerce: ['Accounting', 'Business Organisation', 'Finance', 'Production Management'],
+  arts: ['Civics', 'Logic', 'Sociology', 'Social Work', 'Islamic', 'History', 'Geography', 'Psychology'],
+};
+const groupFilter = document.getElementById('groupFilter');
+function matchesGroup(exam) {
+  const chosen = groupFilter.value;
+  return !chosen || !Object.entries(GROUP_SUBJECTS).some(
+    ([group, names]) => group !== chosen && names.some((name) => exam.subject.startsWith(name)));
+}
+try {
+  groupFilter.value = (await api('/api/profile/')).group || '';
+} catch { /* show all groups */ }
+groupFilter.addEventListener('change', () => render(true));
 
 setupTabs((next) => { view = next; render(true); });
 render(true);

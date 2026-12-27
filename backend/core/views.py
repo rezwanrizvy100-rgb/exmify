@@ -50,8 +50,6 @@ def exam_list(request):
     for exam in Exam.objects.filter(is_published=True).select_related('subject'):
         if exam.created_by_id not in (None, request.user.id):
             continue
-        if hidden_for(request.user, exam.subject.name):
-            continue
         if now < exam.opens_at:
             status = 'upcoming'
         elif now < exam.closes_at:
