@@ -6,6 +6,7 @@ import { createPaper } from './paper.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const examId = Number(params.get('id') ?? params.get('exam'));
+const battleId = Number(params.get('battle')) || null;
 
 // Set by the dashboard's "Start exam?" dialog, so students are not asked twice. Used once.
 let confirmed = false;
@@ -103,6 +104,7 @@ function showResult(result) {
   const content = [el('p', { className: 'muted', textContent: result.title })];
   if (result.score === null) content.push(text('Your result is not available yet.'));
   else content.push(el('p', { className: 'score', textContent: `${Number(result.score)} / ${result.total_marks}` }));
+  if (result.xp_earned) content.push(text(`You earned ${result.xp_earned} XP for this exam.`));
   content.push(text(result.kind === 'cq_paper'
     ? `You uploaded ${result.answered} ${result.answered === 1 ? 'page' : 'pages'}.`
     : `You answered ${result.answered} of ${result.count} questions.`), actions(dashboardLink()), ...answerSheet(result.solution));
@@ -147,7 +149,7 @@ async function load() {
 async function start(event) {
   if (event) event.target.disabled = true;
   try {
-    const data = await api(`/api/exams/${examId}/start/`, {});
+    const data = await api(`/api/exams/${examId}/start/`, battleId ? { battle_id: battleId } : {});
     if (data.status !== 'in_progress') return showResult(data);
     openRoom(data);
   } catch (error) {

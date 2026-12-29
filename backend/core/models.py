@@ -34,6 +34,7 @@ class Student(AbstractUser):
         ('male', 'Male'), ('female', 'Female'), ('private', 'Prefer not to say')])
     college = models.CharField(max_length=120, blank=True)
     bio = models.CharField(max_length=200, blank=True)
+    xp = models.PositiveIntegerField(default=0)
     photo = models.BinaryField(null=True, blank=True)  # small JPEG profile picture
 
     USERNAME_FIELD = 'student_id'
@@ -111,6 +112,29 @@ class Exam(models.Model):
         return self.title
 
 
+class Battle(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        ACTIVE = 'active', 'Active'
+        COMPLETED = 'completed', 'Completed'
+        DECLINED = 'declined', 'Declined'
+
+    challenger = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='battles_started')
+    opponent = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='battles_received')
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name='battles')
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    winner = models.ForeignKey(Student, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='battles_won')
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.challenger} vs {self.opponent} — {self.exam}'
+
+
 class Attempt(models.Model):
     class Status(models.TextChoices):
         IN_PROGRESS = 'in_progress'
@@ -124,6 +148,9 @@ class Attempt(models.Model):
     deadline = models.DateTimeField()  # set by the server, never by the browser
     submitted_at = models.DateTimeField(null=True, blank=True)
     score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    xp_earned = models.PositiveSmallIntegerField(default=0)
+    battle = models.ForeignKey(Battle, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='attempts')
     sheet = models.JSONField(default=dict, blank=True)  # MCQ paper answers: {"1": 0..3}
 
     class Meta:

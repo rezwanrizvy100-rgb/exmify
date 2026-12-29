@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.urls import path, re_path
 from django.views.static import serve
 
-from core import custom, views
+from core import competition, custom, views
 from social import friends_api as social_views, posts
 
 # Some Windows PCs send .js with the wrong type, which breaks ES modules.
@@ -23,6 +23,10 @@ urlpatterns = [
     path('api/login/', views.login_view),
     path('api/register/', views.register_view),
     path('api/logout/', views.logout_view),
+    path('api/leaderboard/', competition.leaderboard),
+    path('api/battles/', competition.battles),
+    path('api/battles/<int:battle_id>/accept/', competition.accept_battle),
+    path('api/battles/<int:battle_id>/decline/', competition.decline_battle),
     path('api/profile/', views.profile),
     path('api/profile/photo/', views.profile_photo),
     path('api/profile/photo/delete/', views.profile_photo_delete),
@@ -51,8 +55,9 @@ urlpatterns = [
     path('api/attempts/<int:attempt_id>/submit/', views.attempt_submit),
 
     # Frontend pages. Only these files and folders are public, never backend/.
-    path('', serve, {'document_root': FRONTEND, 'path': 'index.html'}),
-    re_path(r'^(?P<path>(index|dashboard|exam|results|login|register|profile|community)\.html)$', serve,
+    path('', views.landing),
+    path('index.html', views.landing),
+    re_path(r'^(?P<path>(dashboard|exam|results|login|register|profile|community)\.html)$', serve,
             {'document_root': FRONTEND}),
     *[re_path(rf'^{folder}/(?P<path>.*)$', serve, {'document_root': FRONTEND / folder})
       for folder in ('css', 'js', 'assets')],

@@ -5,9 +5,10 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 
-from .models import Answer, Attempt, Exam, Question
+from .models import Answer, Attempt, Battle, Exam, Question, Student
 
 # Late requests that left the browser just before the deadline are still accepted.
 GRACE = timedelta(seconds=5)
@@ -46,10 +47,18 @@ def lock_attempt(student, attempt_id):
         raise ExamError('Attempt not found.', 404)
 
 
-def start_attempt(student, exam):
+def start_attempt(student, exam, battle=None):
     """Create the student's randomized paper, or return the one already started."""
+    if battle is not None and (
+        battle.exam_id != exam.id or battle.status != Battle.Status.ACTIVE
+        or student.id not in (battle.challenger_id, battle.opponent_id)
+    ):
+        raise ExamError('This battle is not available.', 404)
+
     existing = Attempt.objects.filter(student=student, exam=exam).first()
     if existing:
+        if battle is not None and existing.battle_id != battle.id:
+            raise ExamError('You already started this exam outside the battle.', 409)
         return existing
 
     now = timezone.now()
@@ -68,19 +77,26 @@ def start_attempt(student, exam):
     if not ready:
         raise ExamError('This exam is not ready yet. Please tell your teacher.', 409)
 
+    paper_ids = (random.Random(f'battle:{battle.pk}').sample(ids, exam.question_count)
+                 if battle is not None and ids else
+                 random.sample(ids, exam.question_count) if ids else [])
     try:
         with transaction.atomic():
             attempt = Attempt.objects.create(
                 student=student, exam=exam,
+                battle=battle,
                 # Nobody can work past the end of the exam window.
                 deadline=min(now + timedelta(minutes=exam.duration_minutes), exam.closes_at),
             )
             Answer.objects.bulk_create([
                 Answer(attempt=attempt, question_id=qid, position=position)
-                for position, qid in enumerate(random.sample(ids, exam.question_count) if ids else [], 1)
+                for position, qid in enumerate(paper_ids, 1)
             ])
     except IntegrityError:  # two "start" requests at once
-        return Attempt.objects.get(student=student, exam=exam)
+        attempt = Attempt.objects.get(student=student, exam=exam)
+        if battle is not None and attempt.battle_id != battle.id:
+            raise ExamError('You already started this exam outside the battle.', 409)
+        return attempt
     return attempt
 
 
@@ -136,11 +152,53 @@ def _close(attempt, score):
     attempt.status = Attempt.Status.SUBMITTED if score is None else Attempt.Status.GRADED
     attempt.score = score
     attempt.submitted_at = min(timezone.now(), attempt.deadline)
-    attempt.save(update_fields=['status', 'score', 'submitted_at'])
+    attempt.xp_earned = _exam_xp(attempt, score)
+    attempt.save(update_fields=['status', 'score', 'submitted_at', 'xp_earned'])
+    Student.objects.filter(pk=attempt.student_id).update(xp=F('xp') + attempt.xp_earned)
+    _finish_battle(attempt)
     if score is None and attempt.exam.paper_type == Exam.Paper.CQ_PAPER and os.getenv('AI_MARKING') == 'True':
         from . import ai_marking
         transaction.on_commit(lambda: ai_marking.queue(attempt.id))
     return attempt
+
+
+def _exam_xp(attempt, score):
+    """Every completed exam earns XP, with a small accuracy bonus when scored."""
+    if score is None:
+        return 10
+    if attempt.exam.paper_type == Exam.Paper.BANK:
+        total = sum(attempt.answers.select_related('question').values_list('question__marks', flat=True))
+    elif attempt.exam.paper_type == Exam.Paper.MCQ_PAPER:
+        total = len(attempt.exam.answer_key)
+    else:
+        total = attempt.exam.total_marks
+    bonus = min(20, max(0, int(Decimal(score) * 20 / Decimal(total)))) if total else 0
+    return 10 + bonus
+
+
+def _finish_battle(attempt):
+    """Resolve a battle once both students have submitted their scored papers."""
+    if not attempt.battle_id:
+        return
+    battle = Battle.objects.select_for_update().filter(pk=attempt.battle_id).first()
+    if battle is None or battle.status != Battle.Status.ACTIVE:
+        return
+    attempts = list(Attempt.objects.filter(battle=battle).order_by('student_id'))
+    if len(attempts) != 2 or any(a.status == Attempt.Status.IN_PROGRESS or a.score is None for a in attempts):
+        return
+
+    first, second = attempts
+    if first.score > second.score:
+        battle.winner_id = first.student_id
+        Student.objects.filter(pk=first.student_id).update(xp=F('xp') + 25)
+    elif second.score > first.score:
+        battle.winner_id = second.student_id
+        Student.objects.filter(pk=second.student_id).update(xp=F('xp') + 25)
+    else:
+        Student.objects.filter(pk__in=[first.student_id, second.student_id]).update(xp=F('xp') + 10)
+    battle.status = Battle.Status.COMPLETED
+    battle.completed_at = timezone.now()
+    battle.save(update_fields=['winner', 'status', 'completed_at'])
 
 
 def finalize_expired(student):
@@ -169,6 +227,7 @@ def attempt_payload(attempt):
         'count': len(rows),
         'answered': sum(1 for r in rows if r.selected_option_id),
         'total_marks': sum(r.question.marks for r in rows),
+        'xp_earned': attempt.xp_earned,
     }
     if not is_open(attempt):
         data['score'] = attempt.score
@@ -241,6 +300,7 @@ def _paper_payload(attempt):
         'count': count,
         'answered': sum(1 for v in attempt.sheet.values() if v is not None) if mcq else len(photos),
         'total_marks': count if mcq else exam.total_marks,
+        'xp_earned': attempt.xp_earned,
     }
     if not is_open(attempt):
         data['score'] = attempt.score

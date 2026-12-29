@@ -45,4 +45,26 @@ a.xh-card:hover{border-color:#1188ff}
 html,body{max-width:100%;overflow-x:hidden}
 .xh,.xh *{box-sizing:border-box;min-width:0}
 .xh img{max-width:100%}
-@media (max-width:600px){.xh{padding:18px 16px 40px}.xh h1{font-size:clamp(32px,10.5vw,44px);letter-spacing:-1px}.xh h2{font-size:23px;margin-top:48px}.xh-actions{flex-direction:column}.xh a.xh-btn{justify-content:center;width:100%}}
+@media (max-width:760px){
+  .xh{padding:22px clamp(14px,4vw,24px) 42px}
+  .xh-top{margin-bottom:26px}
+  .xh-hero{grid-template-columns:minmax(0,1fr);gap:22px}
+  .xh-art{max-height:clamp(190px,58vw,300px);object-fit:contain}
+  .xh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xh-steps{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+  .xh{padding-top:18px}
+  .xh-top{margin-bottom:22px}
+  .xh h1{font-size:clamp(32px,10.5vw,44px);letter-spacing:-1px}
+  .xh h2{font-size:23px;margin-top:44px}
+  .xh-lead{font-size:15px;line-height:1.65}
+  .xh-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .xh a.xh-btn{justify-content:center;width:100%;min-height:48px;padding:12px 16px}
+}
+@media (max-width:380px){
+  .xh-top img{height:20px}
+  .xh-top a{font-size:13px}
+  .xh h1{font-size:32px}
+  .xh-grid{grid-template-columns:minmax(0,1fr)}
+}

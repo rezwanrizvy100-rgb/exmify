@@ -2,6 +2,7 @@ import io
 import json
 import re
 
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
@@ -9,17 +10,18 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
+from django.views.static import serve
 from PIL import Image, ImageOps
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from . import exam_service as service
 from . import papers, scheduling
-from .models import AnswerPhoto, Attempt, Exam, PaperPage, Student
+from .models import AnswerPhoto, Attempt, Battle, Exam, PaperPage, Student
 
 
 GROUP_SUBJECTS = {
@@ -66,6 +68,7 @@ def exam_list(request):
             'opens': exam.opens_at,
             'closes': exam.closes_at,
             'minutes': exam.duration_minutes,
+            'paper_type': exam.paper_type,
             'status': status,
             'attempted': attempt is not None,
             'in_progress': attempt is not None and attempt.status == Attempt.Status.IN_PROGRESS,
@@ -110,6 +113,13 @@ def error_response(error):
     return Response({'error': error.message}, status=error.status)
 
 
+def landing(request):
+    """Send signed-in students to their dashboard before serving the landing page."""
+    if request.user.is_authenticated:
+        return redirect('/dashboard.html')
+    return serve(request, path='index.html', document_root=settings.BASE_DIR.parent)
+
+
 @api_view(['GET'])
 def exam_detail(request, exam_id):
     """Everything the "Start Exam?" screen needs. Starts nothing."""
@@ -137,7 +147,21 @@ def exam_detail(request, exam_id):
 def exam_start(request, exam_id):
     exam = get_object_or_404(visible_exams(request.user), pk=exam_id, is_published=True)
     try:
-        attempt = service.start_attempt(request.user, exam)
+        battle = None
+        battle_id = request.data.get('battle_id') if isinstance(request.data, dict) else None
+        if battle_id is not None:
+            try:
+                battle_id = int(battle_id)
+            except (TypeError, ValueError):
+                return Response({'error': 'This battle is not available.'}, status=404)
+            battle = Battle.objects.filter(pk=battle_id).first()
+            if battle is None or exam.id != battle.exam_id or request.user.id not in (
+                battle.challenger_id, battle.opponent_id,
+            ):
+                return Response({'error': 'This battle is not available.'}, status=404)
+            if battle.status != Battle.Status.ACTIVE:
+                return Response({'error': 'Wait for the battle to be accepted before starting.'}, status=409)
+        attempt = service.start_attempt(request.user, exam, battle=battle)
         with transaction.atomic():
             attempt = service.lock_attempt(request.user, attempt.id)
             if service.is_expired(attempt):
@@ -329,6 +353,7 @@ def _profile(student):
     return {
         'full_name': student.full_name,
         'student_id': student.student_id,
+        'xp': student.xp,
         'batch': student.batch,
         'group': student.group,
         'gender': student.gender,
