@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FFFFFF">
+<title>EXMIFY — HSC 28</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/landing.css">
+<link rel="stylesheet" href="css/welcome.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1188ff">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<script defer src="/js/pwa.js"></script>
+</head>
+<body>
+<script src="js/welcome.js"></script>
+<!--
+<header class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="logo" aria-label="EXMIFY home">
+      <span class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>
+          <path d="m9 8 2 2 4-4"/>
+        </svg>
+      </span>
+      EXMIFY
+    </a>
+    <div class="batch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m22 10-10-5L2 10l10 5 10-5Z"/>
+        <path d="M6 12v5c3.5 3 8.5 3 12 0v-5"/>
+        <path d="M22 10v6"/>
+      </svg>
+      
+    </div>
+  </div>
+</header>-->
+
+<main>
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span>WEEKLY EXAMINATION PLATFORM</div>
+      <h1>Prepare smarter.<br>Perform <span>better.</span></h1>
+      <p class="description">
+        Your weekly examination destination.
+        Challenge yourself with syllabus-based exams,
+        track your preparation and keep improving.
+      </p>
+      <a class="primary-btn" href="dashboard.html">
+        Go to Exam Dashboard
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"/>
+          <path d="m12 5 7 7-7 7"/>
+        </svg>
+      </a>
+    </div>
+    <div>
+      <img class="hero-image" src="assets/images/EXAM_IMG.jpg" alt="Student studying illustration">
+    </div>
+  </section>
+</main>
+
+
+
+</body>
+</html>

@@ -39,3 +39,5 @@ a.xh-card:hover{border-color:#1188ff}
 @keyframes xh-fill{from{width:0}}
 @media (max-width:860px){.xh{padding-top:24px}.xh-top{margin-bottom:32px}.xh-hero{grid-template-columns:1fr;gap:32px}.xh-grid{grid-template-columns:1fr 1fr}.xh-steps{grid-template-columns:1fr}}
 @media (max-width:460px){.xh-grid{grid-template-columns:1fr}}
+.xh-art{display:block;width:100%;height:auto}
+.xh-step img{display:block;width:100%;height:auto;margin-bottom:14px}
