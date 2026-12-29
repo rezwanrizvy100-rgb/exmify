@@ -65,7 +65,7 @@
   const splash = document.createElement('div');
   splash.className = 'splash';
   splash.setAttribute('aria-hidden', 'true');
-  splash.innerHTML = `<div class="splash-logo"><span class="logo-icon">${icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="m9 8 2 2 4-4"/>')}</span><span>EXMIFY</span></div><div class="splash-line"></div>`;
+  splash.innerHTML = `<div class="splash-logo"><img src="/assets/images/exmify-wordmark.svg" alt="EXMIFY" style="height:40px;width:auto;display:block"></div><div class="splash-line"></div>`;
   document.body.prepend(splash);
   setTimeout(() => splash.classList.add('leave'), 1300);
   setTimeout(() => { splash.remove(); ready(); }, 1650);
