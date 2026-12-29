@@ -18,6 +18,9 @@
 <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
 <script defer src="/js/pwa.js"></script>
 <link rel="icon" type="image/svg+xml" href="/assets/images/exmify-icon.svg">
+<link rel="stylesheet" href="css/landing-new.css">
+<link rel="stylesheet" href="css/motion.css">
+<script defer src="js/motion.js"></script>
 </head>
 <body>
 <script src="js/welcome.js"></script>
@@ -36,28 +39,28 @@
   </div>
 </header>-->
 
-<main>
-  <section class="hero">
-    <div>
-      <div class="eyebrow"><span class="dot"></span>WEEKLY EXAMINATION PLATFORM</div>
+<main class="xh">
+  <div class="xh-top"><img src="/assets/images/exmify-wordmark.svg" alt="EXMIFY"><a href="login.html">Log in</a></div>
+  <section class="xh-hero">
+    <div data-rise>
+      <div class="xh-tag">HSC 2028 &middot; WEEKLY EXAMS</div>
       <h1>Prepare smarter.<br>Perform <span>better.</span></h1>
-      <p class="description">
-        Your weekly examination destination.
-        Challenge yourself with syllabus-based exams,
-        track your preparation and keep improving.
-      </p>
-      <a class="primary-btn" href="dashboard.html">
-        Go to Exam Dashboard
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 12h14"/>
-          <path d="m12 5 7 7-7 7"/>
-        </svg>
-      </a>
+      <p class="xh-lead">Take a syllabus-based exam every week, see where you stand and revise before you forget.</p>
+      <div class="xh-actions">
+        <a class="xh-btn main" href="dashboard.html">Go to Exam Dashboard <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a>
+        <a class="xh-btn" href="register.html">Create account</a>
+      </div>
     </div>
-    <div>
-      <img class="hero-image" src="assets/images/EXAM_IMG.jpg" alt="Student studying illustration">
+    <div class="xh-demo" data-rise aria-label="Sample question">
+      <div class="xh-demo-head"><span>SAMPLE QUESTION</span><span>PHYSICS</span></div>
+      <div class="xh-bar"><i></i></div>
+      <p>What is the SI unit of force?</p><div class="xh-opt"><b>A</b>Joule</div><div class="xh-opt right"><b>B</b>Newton</div><div class="xh-opt"><b>C</b>Watt</div><div class="xh-opt"><b>D</b>Pascal</div>
     </div>
   </section>
+  <h2>Everything in one place</h2>
+  <div class="xh-grid"><div class="xh-card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><h3>Timed MCQ exams</h3><span>A server timer and autosave keep your answers safe.</span></div><div class="xh-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3"/></svg><h3>CQ by photo</h3><span>Write on paper, then upload photos of your answers.</span></div><div class="xh-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4"/></svg><h3>Answer sheets</h3><span>Get the answer sheet when your teacher releases it.</span></div><a class="xh-card" href="study.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><h3>Study plan</h3><span>Know which chapter to recall, and when.</span></a></div>
+  <h2>How it works</h2>
+  <div class="xh-steps" data-rise><div class="xh-step"><strong>1. Sign up</strong><span>Make your Student ID and password.</span></div><div class="xh-step"><strong>2. Take the exam</strong><span>Open a live exam from your dashboard.</span></div><div class="xh-step"><strong>3. Check and recall</strong><span>See your result, then revise on schedule.</span></div></div>
 </main>
 
 

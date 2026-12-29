@@ -1,0 +1,10 @@
+/* Soft page changes. Browsers without view transitions just load the page normally. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: x-fade .18s ease-in reverse both; }
+  ::view-transition-new(root) { animation: x-fade .3s ease-out both; }
+  main { animation: x-fade .35s ease-out; }
+  a[class*="btn"], button { transition: translate .15s ease, background-color .15s ease; }
+  a[class*="btn"]:active, button:active { translate: 0 1px; }
+}
+@keyframes x-fade { from { opacity: 0; } }
