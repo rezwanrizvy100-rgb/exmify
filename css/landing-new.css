@@ -41,3 +41,8 @@ a.xh-card:hover{border-color:#1188ff}
 @media (max-width:460px){.xh-grid{grid-template-columns:1fr}}
 .xh-art{display:block;width:100%;height:auto}
 .xh-step img{display:block;width:100%;height:auto;margin-bottom:14px}
+/* Phones */
+html,body{max-width:100%;overflow-x:hidden}
+.xh,.xh *{box-sizing:border-box;min-width:0}
+.xh img{max-width:100%}
+@media (max-width:600px){.xh{padding:18px 16px 40px}.xh h1{font-size:clamp(32px,10.5vw,44px);letter-spacing:-1px}.xh h2{font-size:23px;margin-top:48px}.xh-actions{flex-direction:column}.xh a.xh-btn{justify-content:center;width:100%}}
