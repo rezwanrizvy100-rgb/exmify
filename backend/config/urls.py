@@ -15,6 +15,10 @@ mimetypes.add_type('text/javascript', '.js')
 FRONTEND = settings.BASE_DIR.parent
 
 urlpatterns = [
+    path('manifest.webmanifest', serve, {'document_root': FRONTEND, 'path': 'manifest.webmanifest'}),
+    path('sw.js', serve, {'document_root': FRONTEND, 'path': 'sw.js'}),
+    path('offline.html', serve, {'document_root': FRONTEND, 'path': 'offline.html'}),
+    path('study.html', serve, {'document_root': FRONTEND, 'path': 'study.html'}),
     path('admin/', admin.site.urls),
     path('api/login/', views.login_view),
     path('api/register/', views.register_view),

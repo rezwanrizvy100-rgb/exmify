@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study plan | EXMIFY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/study.css">
+<script type="module" src="js/study.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1188ff">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<script defer src="/js/pwa.js"></script>
+</head>
+<body>
+<header><a class="logo" href="index.html">EXMIFY</a><a href="dashboard.html">Dashboard</a></header>
+<main>
+  <h1>Study plan</h1>
+  <p class="muted">Saved on this device only.</p>
+
+  <section aria-labelledby="h-due">
+    <div class="head"><h2 id="h-due">Time to recall</h2><button type="button" id="alerts">Turn on alerts</button></div>
+    <p class="muted" id="alertNote"></p>
+    <div id="timer" class="timer" hidden></div>
+    <ul id="due" class="list"></ul>
+  </section>
+
+  <section aria-labelledby="h-add">
+    <h2 id="h-add">I studied something</h2>
+    <form id="add">
+      <select name="subject" aria-label="Subject"></select>
+      <input name="topic" aria-label="Chapter or topic" placeholder="Chapter or topic" maxlength="80" required>
+      <input name="date" type="date" aria-label="Date studied" required>
+      <button class="primary" type="submit">Add</button>
+    </form>
+    <p class="muted">Reviews are set 1, 3, 7 and 30 days after that date.</p>
+  </section>
+
+  <section aria-labelledby="h-curve">
+    <div class="head"><h2 id="h-curve">Forgetting curve</h2><select id="pick" aria-label="Topic to show"></select></div>
+    <div id="graph"></div>
+    <p class="legend"><span class="solid"></span>With your reviews <span class="dash"></span>Without revision</p>
+    <p class="muted">A simplified model of the Ebbinghaus curve. It is not a measurement of your own memory.</p>
+    <button type="button" id="ics" hidden>Add reviews to my phone calendar</button>
+    <button type="button" id="remove" class="link" hidden>Delete this topic</button>
+  </section>
+
+  <section aria-labelledby="h-week">
+    <h2 id="h-week">Weekly calendar</h2>
+    <p class="muted">Tap a day to change its subjects.</p>
+    <ol id="week" class="week"></ol>
+  </section>
+
+  <section aria-labelledby="h-ebi">
+    <h2 id="h-ebi">Bangla, English and ICT: what first?</h2>
+    <p class="muted">Rate how weak you feel. The weakest goes first.</p>
+    <div id="weak" class="weak"></div>
+    <ol id="order"></ol>
+  </section>
+
+  <section aria-labelledby="h-tips">
+    <h2 id="h-tips">Study tactics</h2>
+    <details><summary>Active recall</summary><p>Close the book and write what you remember. Then check the gaps.</p></details>
+    <details><summary>Spaced repetition</summary><p>Return after 1, 3, 7 and 30 days instead of rereading once.</p></details>
+    <details><summary>Mix your problems</summary><p>Practise different types together, so you learn to choose the method.</p></details>
+    <details><summary>Teach it</summary><p>Explain the topic simply, as if to a friend. Where you get stuck, study again.</p></details>
+    <details><summary>Focus timer</summary><p>Study 25 to 50 minutes with your phone away, then take a short break.</p></details>
+    <details><summary>Timed past papers</summary><p>Write CQ and MCQ answers against the clock, then mark them honestly.</p></details>
+    <details><summary>Sleep</summary><p>Aim for 8 hours. Memory settles while you sleep.</p></details>
+  </section>
+
+  <dialog id="dayDialog">
+    <form method="dialog">
+      <h2 id="dayTitle"></h2>
+      <div id="dayChoices" class="choices"></div>
+      <button value="cancel">Cancel</button> <button value="save" class="primary">Save</button>
+    </form>
+  </dialog>
+</main>
+</body>
+</html>

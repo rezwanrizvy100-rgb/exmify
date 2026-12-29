@@ -75,10 +75,3 @@ $('createForm').addEventListener('submit', async (event) => {
   }
 });
 
-// Look exactly like the tabs that are not selected.
-const tabStyle = getComputedStyle(document.querySelector('[data-view="previous"]'));
-for (const name of ['font', 'color', 'padding', 'margin', 'line-height', 'background-color',
-  'border-top', 'border-right', 'border-bottom', 'border-left']) {
-  $('createBtn').style.setProperty(name, tabStyle.getPropertyValue(name));
-}
-$('createBtn').style.textDecoration = 'none';

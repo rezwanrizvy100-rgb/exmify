@@ -1,0 +1,68 @@
+/* Dashboard only. Rebuild: npx @tailwindcss/cli -i tailwind/home.css -o css/home.css */
+@reference "tailwindcss";
+
+body.dash { @apply bg-zinc-50 text-zinc-950 antialiased; font-family: 'Geist', 'Hind Siliguri', system-ui, sans-serif;
+  background-image: radial-gradient(#d4d4d8 1px, transparent 1px); background-size: 22px 22px; }
+.dash h1, .dash h2 { font-family: inherit; }
+.dash main { @apply mx-auto max-w-5xl px-5 pt-10 pb-16; min-height: calc(100vh - 68px); }
+.dash main > h1 { @apply text-3xl font-semibold tracking-tight; animation: none; }
+.dash main > .lead { @apply mt-1 text-sm text-zinc-500; animation: none; }
+
+.dash .toolbar { @apply mt-6 flex flex-wrap items-center gap-3; }
+.dash .tabs { @apply relative mt-0 inline-flex gap-0 rounded-lg border border-zinc-200 bg-zinc-100 p-1; animation: none; }
+.dash .tab { @apply relative z-10 flex h-9 items-center gap-2 rounded-md border-0 bg-transparent px-4 text-sm font-medium text-zinc-500; }
+.dash .tab[aria-selected="true"] { @apply text-zinc-950; }
+.dash .count { @apply rounded-full bg-zinc-200 px-1.5 text-xs tabular-nums text-zinc-600; pointer-events: none; }
+.dash .pill { @apply absolute top-1 bottom-1 left-0 rounded-md bg-white shadow-sm; }
+.dash .group { @apply ml-auto flex items-center gap-2 text-sm text-zinc-500; }
+.dash select { @apply rounded-md border border-zinc-200 bg-white px-3 text-sm text-zinc-950; min-height: 40px; }
+.dash #createBtn { @apply inline-flex h-10 items-center gap-2 rounded-md bg-zinc-950 px-4 text-sm font-medium text-white; }
+.dash #createBtn:hover { @apply bg-zinc-800; }
+
+.dash #examList { @apply mt-6 grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+
+/* Aceternity-style spotlight card */
+.dash .exam { @apply relative flex flex-col items-stretch gap-4 overflow-hidden rounded-xl border border-zinc-200 bg-white p-5; animation: none;
+  transition: border-color .2s, box-shadow .2s; }
+.dash .exam:hover { @apply border-zinc-300 shadow-lg; }
+.dash .exam::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0), rgb(17 136 255 / .13), transparent 70%); }
+.dash .exam:hover::before { opacity: 1; }
+.dash .top { @apply flex items-center justify-between gap-3; }
+.dash .icon { @apply grid size-10 place-items-center rounded-lg border border-zinc-200 bg-zinc-50 text-base; color: #0875e5; }
+.dash .badge { @apply rounded-full border border-zinc-200 px-2.5 py-0.5 text-xs font-medium text-zinc-600; }
+.dash .badge.on { @apply border-blue-200 bg-blue-50 text-blue-700; }
+.dash .exam h2 { @apply m-0 text-base leading-snug font-semibold tracking-tight; overflow-wrap: anywhere; }
+.dash .exam p { @apply m-0 text-sm text-zinc-500; line-height: 1.6; }
+.dash .exam-side { @apply mt-auto flex min-h-10 items-center justify-between gap-3 border-t border-zinc-100 pt-4 text-left text-sm font-medium whitespace-normal; }
+.dash .exam-side .live { @apply text-zinc-500; }
+.dash .exam-side br { display: none; }
+.dash .score { @apply text-2xl font-semibold tabular-nums text-zinc-950; }
+
+.dash .btn { @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium; }
+.dash .btn-primary { @apply border-transparent text-white; background: #0875e5; }
+.dash .btn-primary:hover { background: #0667cc; }
+
+/* Magic UI-style border beam on exams that are open now */
+@property --beam { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.dash .exam.is-live::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--beam), transparent 0 78%, #18f 92%, #7cc0ff 96%, transparent);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: beam 4s linear infinite; }
+@keyframes beam { to { --beam: 360deg; } }
+
+.dash .empty { @apply col-span-full rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-16 text-center text-sm text-zinc-500; animation: none; }
+.dash dialog { width: min(400px, calc(100% - 32px)); @apply m-auto rounded-xl border border-zinc-200 p-6 text-zinc-950 shadow-2xl; }
+.dash dialog::backdrop { background: rgb(9 9 11 / .5); backdrop-filter: blur(4px); }
+.dash dialog h2 { @apply text-lg font-semibold tracking-tight; }
+.dash dialog label { @apply text-sm font-medium; }
+.dash dialog input:not([type="checkbox"]), .dash dialog select { @apply mt-1 h-10 rounded-md border border-zinc-200 bg-white text-sm; }
+.dash dialog form p { @apply my-3; color: inherit; }
+
+@media (max-width: 640px) {
+  .dash main { @apply px-4 pt-6; }
+  .dash .tabs { @apply flex w-full; }
+  .dash .tab { @apply flex-1 justify-center px-2; }
+  .dash .group { @apply ml-0 flex-1; }
+}
+@media (prefers-reduced-motion: reduce) { .dash .exam.is-live::after { animation: none; } }
+.dash .actions { @apply flex justify-end gap-2; }

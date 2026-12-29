@@ -26,13 +26,13 @@ const answersLink = (exam) => (exam.solution_ready
 function side(exam) {
   if (view === 'live') {
     if (exam.attempted && !exam.in_progress) {
-      return (exam.score !== null ? `Score ${escapeHtml(exam.score)}` : 'Submitted') + answersLink(exam);
+      return (exam.score !== null ? `<span>Score <span class="score">${escapeHtml(exam.score)}</span></span>` : 'Submitted') + answersLink(exam);
     }
     return `<p class="live">Closes in ${timeUntil(exam.closes)}</p>
-      <button class="btn btn-primary" data-id="${exam.id}">${exam.in_progress ? 'Resume' : 'Start'} exam</button>`;
+      <button class="btn btn-primary" data-id="${exam.id}"><i class="fa-solid fa-play" aria-hidden="true"></i>${exam.in_progress ? 'Resume' : 'Start'} exam</button>`;
   }
   if (view === 'upcoming') return `Opens in ${timeUntil(exam.opens)}`;
-  if (exam.score !== null) return `Score ${escapeHtml(exam.score)}${answersLink(exam)}`;
+  if (exam.score !== null) return `<span>Score <span class="score">${escapeHtml(exam.score)}</span></span>${answersLink(exam)}`;
   return exam.attempted ? `Not graded yet${answersLink(exam)}` : 'Not attempted';
 }
 
@@ -47,16 +47,60 @@ function escapeHtml(value) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+const ICONS = [['Physics', 'atom'], ['Chemistry', 'flask'], ['Biology', 'dna'], ['Higher Math', 'square-root-variable'],
+  ['Math', 'calculator'], ['ICT', 'laptop-code'], ['Accounting', 'coins'], ['Finance', 'coins']];
+const iconFor = (subject) => (ICONS.find(([name]) => subject.startsWith(name)) || [0, 'book-open'])[1];
+const BADGE = { live: 'Open now', upcoming: 'Upcoming', previous: 'Finished' };
+
+// Motion is optional: without it the page simply does not animate.
+let motion = null;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pill = document.createElement('span');
+pill.className = 'pill';
+pill.setAttribute('aria-hidden', 'true');
+document.querySelector('.tabs').prepend(pill);
+function movePill() {
+  const tab = document.querySelector('.tab[aria-selected="true"]');
+  const to = { x: tab.offsetLeft, width: tab.offsetWidth };
+  if (motion && !still) return motion.animate(pill, to, { type: 'spring', stiffness: 420, damping: 36 });
+  Object.assign(pill.style, { transform: `translateX(${to.x}px)`, width: `${to.width}px` });
+}
+function reveal() {
+  if (!motion || still) return;
+  motion.animate(list.children, { opacity: [0, 1], y: [14, 0], filter: ['blur(6px)', 'blur(0px)'] },
+    { duration: 0.45, delay: motion.stagger(0.06) });
+}
+
 function render(animate = false) {
-  list.classList.toggle('enter', animate); // not on the 30-second refresh
   const rows = exams.filter((e) => statusOf(e) === view && matchesGroup(e))
     .sort((a, b) => view === 'previous' ? b.opens - a.opens : a.opens - b.opens);
-  list.innerHTML = rows.map((e) => `<article class="exam">
+  list.innerHTML = rows.map((e) => `<article class="exam ${view === 'live' && !(e.attempted && !e.in_progress) ? 'is-live' : ''}">
+    <div class="top"><span class="icon"><i class="fa-solid fa-${iconFor(e.subject)}" aria-hidden="true"></i></span>
+      <span class="badge ${view === 'live' ? 'on' : ''}">${BADGE[view]}</span></div>
     <div><h2>${escapeHtml(e.title)}</h2>
       <p>${escapeHtml(e.subject)}, ${e.minutes} minutes<br>${format.format(e.opens)}</p></div>
     <div class="exam-side">${side(e)}</div>
   </article>`).join('') || `<p class="empty">${empty[view]}</p>`;
+  for (const tab of document.querySelectorAll('.tab')) {
+    const count = tab.querySelector('.count') || tab.appendChild(Object.assign(document.createElement('span'), { className: 'count' }));
+    count.textContent = exams.filter((e) => statusOf(e) === tab.dataset.view && matchesGroup(e)).length;
+  }
+  movePill();
+  if (animate) reveal();
 }
+
+list.addEventListener('pointermove', (event) => {
+  const card = event.target.closest('.exam');
+  if (!card) return;
+  const box = card.getBoundingClientRect();
+  card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+  card.style.setProperty('--my', `${event.clientY - box.top}px`);
+});
+addEventListener('resize', movePill);
+document.fonts.ready.then(movePill);
+import('https://cdn.jsdelivr.net/npm/motion@12.23.24/+esm')
+  .then((library) => { motion = library; reveal(); })
+  .catch(() => {});
 
 list.addEventListener('click', (event) => {
   const button = event.target.closest('[data-id]');
