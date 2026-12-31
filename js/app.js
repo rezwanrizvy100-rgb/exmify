@@ -71,20 +71,49 @@ function reveal() {
     { duration: 0.45, delay: motion.stagger(0.06) });
 }
 
+const finished = (e) => e.attempted && !e.in_progress;
+const icon = (name) => `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
+const TITLES = { live: 'Other exams', upcoming: 'Upcoming exams', previous: 'Previous exams' };
+
+// The open exam that closes soonest is shown large, everything else as rows.
+function hero(e) {
+  return `<article class="exam next"><div>
+      <span class="badge on">Up next · closes in ${timeUntil(e.closes)}</span>
+      <h2>${escapeHtml(e.title)}</h2>
+      <p><span>${icon('book-open')}${escapeHtml(e.subject)}</span><span>${icon('clock')}${e.minutes} minutes</span></p>
+    </div>
+    <button class="btn btn-primary" data-id="${e.id}">${e.in_progress ? 'Resume' : 'Start'} exam ${icon('arrow-right')}</button>
+  </article>`;
+}
+
+function row(e) {
+  let end;
+  if (view === 'live' && !finished(e)) {
+    end = `<small>${timeUntil(e.closes)} left</small>
+      <button class="btn" data-id="${e.id}">${e.in_progress ? 'Resume' : 'Start'}</button>`;
+  } else end = side(e);
+  return `<article class="exam line">
+    <span class="icon">${icon(iconFor(e.subject))}</span>
+    <div><h2>${escapeHtml(e.title)}</h2><p>${escapeHtml(e.subject)} · ${e.minutes} min · ${format.format(e.opens)}</p></div>
+    <div class="exam-side">${end}</div>
+  </article>`;
+}
+
 function render(animate = false) {
   const rows = exams.filter((e) => statusOf(e) === view && matchesGroup(e))
-    .sort((a, b) => view === 'previous' ? b.opens - a.opens : a.opens - b.opens);
-  list.innerHTML = rows.map((e) => `<article class="exam ${view === 'live' && !(e.attempted && !e.in_progress) ? 'is-live' : ''}">
-    <div class="top"><span class="icon"><i class="fa-solid fa-${iconFor(e.subject)}" aria-hidden="true"></i></span>
-      <span class="badge ${view === 'live' ? 'on' : ''}">${BADGE[view]}</span></div>
-    <div><h2>${escapeHtml(e.title)}</h2>
-      <p>${escapeHtml(e.subject)}, ${e.minutes} minutes<br>${format.format(e.opens)}</p></div>
-    <div class="exam-side">${side(e)}</div>
-  </article>`).join('') || `<p class="empty">${empty[view]}</p>`;
+    .sort((a, b) => view === 'previous' ? b.opens - a.opens : view === 'live' ? a.closes - b.closes : a.opens - b.opens);
+  const next = view === 'live' ? rows.find((e) => !finished(e)) : null;
+  const others = rows.filter((e) => e !== next);
+  list.innerHTML = (next ? hero(next) : '')
+    + (others.length ? `<section class="panel"><h3>${TITLES[view]}</h3>${others.map(row).join('')}</section>` : '')
+    || `<p class="empty">${empty[view]}</p>`;
   for (const tab of document.querySelectorAll('.tab')) {
     const count = tab.querySelector('.count') || tab.appendChild(Object.assign(document.createElement('span'), { className: 'count' }));
     count.textContent = exams.filter((e) => statusOf(e) === tab.dataset.view && matchesGroup(e)).length;
   }
+  const waiting = exams.filter((e) => statusOf(e) === 'live' && !finished(e) && matchesGroup(e)).length;
+  document.querySelector('.page-head .lead').textContent = waiting
+    ? `${waiting} ${waiting === 1 ? 'exam is' : 'exams are'} waiting for you.` : 'No exam is waiting for you right now.';
   movePill();
   if (animate) reveal();
 }

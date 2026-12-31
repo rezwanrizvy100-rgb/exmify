@@ -1,0 +1,36 @@
+/* One look for every page, matching the dashboard. */
+body.ui{--blue:#155dfc;--blue-dark:#1447e6;--ink:#09090b;--soft-ink:#71717a;--edge:#e4e4e7;--navy:#09090b;--muted:#71717a;--border:#e4e4e7;--text:#09090b;
+  background:#fafafa;color:var(--ink);font-family:Geist,'Hind Siliguri',system-ui,sans-serif}
+body.ui h1,body.ui h2,body.ui h3,body.ui .logo,body.ui button,body.ui input,body.ui select,body.ui textarea{font-family:inherit}
+body.ui h1{font-size:24px;letter-spacing:-.02em;font-weight:600}
+body.ui h2{font-size:15px;font-weight:600;letter-spacing:0}
+body.ui .xn,body.ui .navbar,body.ui>header:not(.xn-header){background:#fff;border-bottom:1px solid var(--edge);box-shadow:none}
+/* cards */
+body.ui .box,body.ui .panel-box,body.ui .two>section,body.ui main>form,body.ui .paper,body.ui .palette,body.ui .panel,body.ui .xh-card,body.ui .xh-step{
+  background:#fff;border:1px solid var(--edge);border-radius:12px;box-shadow:none}
+body.ui.plan main>section{margin-top:16px;padding:20px;background:#fff;border:1px solid var(--edge);border-radius:12px}
+/* fields and buttons */
+body.ui input:not([type=checkbox]):not([type=radio]):not([type=file]),body.ui select,body.ui textarea{
+  border:1px solid var(--edge);border-radius:6px;background:#fff;color:var(--ink);box-shadow:none}
+body.ui .btn,body.ui .act,body.ui .xh-btn,body.ui.plan button{border-radius:6px;box-shadow:none;font-weight:500}
+body.ui .btn-primary,body.ui button.primary,body.ui button.solid,body.ui .xh-btn:first-of-type{background:var(--blue);border-color:var(--blue);color:#fff}
+body.ui .btn-primary:hover,body.ui button.primary:hover,body.ui button.solid:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
+body.ui :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* first page and sign-in */
+body.ui.entry main.login,body.ui.entry main:has(>form#loginForm,>form#registerForm){max-width:400px;margin-top:48px;padding:28px;background:#fff;border:1px solid var(--edge);border-radius:12px}
+body.ui.entry main.login>form{border:0}
+body.ui .xh-title,body.ui .xh-hero h1{font-size:clamp(32px,5vw,48px)}
+/* sidebar, added by js/shell.js */
+body.ui .app-side{display:none}
+@media (min-width:1100px){
+  body.ui.has-side .app-side{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:224px;padding:12px;background:#fff;border-right:1px solid var(--edge);z-index:60}
+  body.ui .app-side img{height:20px;margin:12px;display:block}
+  body.ui .app-side a{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--soft-ink);text-decoration:none}
+  body.ui .app-side a:hover,body.ui .app-side a[aria-current=page]{background:#f4f4f5;color:var(--ink)}
+  body.ui .app-side a:first-child{padding:0;background:none}
+  body.ui .app-side svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  body.ui.has-side{padding-left:224px}
+  body.ui.has-side .xn{background:transparent;border:0;backdrop-filter:none}
+  body.ui.has-side .xn-links,body.ui.has-side .xn a:has(img),body.ui.has-side .navbar .logo,body.ui.has-side>header .logo{visibility:hidden}
+}
+body.ui.entry main:has(>form),body.ui main.paper,body.ui .paper{min-height:0;height:auto;align-self:start;margin-bottom:40px}
