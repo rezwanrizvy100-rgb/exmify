@@ -66,6 +66,23 @@ function comment(item) {
   return make('div', { className: 'comment' }, avatar(item), make('div', {}, bubble, below));
 }
 
+// Long talks stay folded: only the newest comments show until you ask for more.
+const FOLD = 3;
+const expanded = new Set(); // posts you opened stay open after a redraw
+function thread(post) {
+  const box = make('div');
+  const draw = () => {
+    const all = expanded.has(post.id);
+    box.replaceChildren(...(all ? post.comments : post.comments.slice(-FOLD)).map(comment));
+    if (post.comments.length <= FOLD) return;
+    box.prepend(make('button', { type: 'button', className: 'link', textContent:
+      all ? 'Show fewer comments' : `View all ${post.comments.length} comments`,
+      onclick: () => { if (all) expanded.delete(post.id); else expanded.add(post.id); draw(); } }));
+  };
+  draw();
+  return box;
+}
+
 const drafts = {}; // replies being typed survive a redraw
 let burst = null; // the post whose reaction should pop
 
@@ -149,7 +166,7 @@ function card(post) {
   input.oninput = () => { drafts[post.id] = input.value; };
   box.append(make('div', { className: 'actions-bar' }, reactButton(post),
     make('button', { type: 'button', className: 'act', onclick: () => input.focus() }, icon('comment'), ' Comment')));
-  box.append(...post.comments.map(comment));
+  box.append(thread(post));
   if (post.thinking) {
     box.append(make('div', { className: 'typing', role: 'status' }, `${post.thinking} is typing`,
       make('i'), make('i'), make('i')));
