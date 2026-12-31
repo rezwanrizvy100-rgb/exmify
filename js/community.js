@@ -183,7 +183,7 @@ function drawFeed(posts) {
 }
 
 $('postForm').after(make('p', { className: 'muted ai-note', textContent:
-  'Ask a question ending with "?" or mention @nova, @sage or @buddy. AI replies come from Google Gemini and can be wrong.' }));
+  'Ask a question ending with "?" or mention @nova, @sage or @buddy. AI replies can be wrong, so check important answers.' }));
 document.addEventListener('pointerdown', (event) => {
   document.querySelectorAll('.react-wrap.open').forEach((w) => { if (!w.contains(event.target)) w.classList.remove('open'); });
 });
