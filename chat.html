@@ -72,6 +72,13 @@
     <button type="button" data-bot="ai.sage" aria-pressed="false"><b>Sage</b><span>English, Bangla</span></button>
     <button type="button" data-bot="ai.buddy" aria-pressed="false"><b>Buddy</b><span>Study plan, stress</span></button>
   </div>
+  <div class="live-bar">
+    <button class="btn" type="button" id="live">Start live session</button>
+    <span id="clock" hidden></span>
+    <select id="lang" aria-label="Speaking language" hidden><option value="en-US">English</option><option value="bn-BD">বাংলা</option></select>
+    <button class="btn" type="button" id="mic" hidden>🎤 Speak</button>
+  </div>
+  <p class="muted" id="liveNote" hidden>The buddy reads replies aloud. If you use the microphone, your browser turns your speech into text using its maker's service.</p>
   <section class="box">
     <div id="log" aria-live="polite"></div>
     <p id="message" role="status"></p>

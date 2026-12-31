@@ -35,6 +35,7 @@ urlpatterns = [
     path('api/profile/photo/delete/', views.profile_photo_delete),
     path('api/password/', views.change_password),
     path('api/ai-chat/', chat.ai_chat),
+    path('api/ai-buddies/<str:student_id>/', posts.buddy_profile),
     path('api/posts/', posts.posts),
     path('api/posts/<int:post_id>/image/', posts.post_image),
     path('api/posts/<int:post_id>/react/', posts.react),
@@ -64,7 +65,7 @@ urlpatterns = [
     # Frontend pages. Only these files and folders are public, never backend/.
     path('', views.landing),
     path('index.html', views.landing),
-    re_path(r'^(?P<path>(dashboard|exam|results|login|register|profile|community|chat)\.html)$', serve,
+    re_path(r'^(?P<path>(dashboard|exam|results|login|register|profile|community|chat|buddy)\.html)$', serve,
             {'document_root': FRONTEND}),
     *[re_path(rf'^{folder}/(?P<path>.*)$', serve, {'document_root': FRONTEND / folder})
       for folder in ('css', 'js', 'assets')],

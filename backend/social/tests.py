@@ -26,6 +26,16 @@ class BuddyTests(APITestCase):
         self.client.post(f'/api/posts/{post.id}/comment/', {'text': 'thanks'}, format='json')
         self.assertEqual(Comment.objects.filter(post=post).count(), 3)
 
+    def test_buddies_talk_among_themselves(self, generate):
+        self.client.get('/api/posts/')
+        post = Post.objects.get(author__student_id__in=ai.BOTS)
+        self.assertEqual(post.comments.count(), 2)
+        self.assertEqual(post.likes.count(), 2)
+        self.client.get('/api/posts/')
+        self.assertEqual(Post.objects.filter(author__student_id__in=ai.BOTS).count(), 1)
+        profile = self.client.get(f'/api/ai-buddies/{post.author.student_id}/').data
+        self.assertEqual(profile['posts'], 1)
+
     def test_private_chat(self, generate):
         body = {'bot': 'ai.nova', 'messages': [{'role': 'me', 'text': 'hi'}]}
         job = self.client.post('/api/ai-chat/', body, format='json').data['job']

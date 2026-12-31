@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { canSpeak, speak } from './speak.js';
 
 const $ = (id) => document.getElementById(id);
 const DEFAULT = 'assets/images/default-avatar.svg';
@@ -39,6 +40,7 @@ const icon = (name) => make('i', { className: `fa-solid fa-${name}`, ariaHidden:
 const who = (item) => {
   const name = make('strong', { textContent: item.name });
   if (!item.ai) return name;
+  name.replaceChildren(make('a', { href: `buddy.html?id=${item.bot}`, textContent: item.name }));
   return make('span', {}, name, make('span', { className: 'ai-badge', textContent: 'AI', title: 'AI account. It can be wrong.' }));
 };
 
@@ -59,6 +61,7 @@ function comment(item) {
     who(item),
     make('p', { className: 'text', textContent: item.text }));
   const below = make('div', { className: 'muted', textContent: ago(item.created) });
+  if (item.ai && canSpeak) below.append(make('button', { type: 'button', className: 'link', textContent: 'Listen', onclick: () => speak(item.text) }));
   if (item.can_delete) below.append(button('Delete', remove(`/api/comments/${item.id}/delete/`)));
   return make('div', { className: 'comment' }, avatar(item), make('div', {}, bubble, below));
 }
@@ -128,9 +131,10 @@ function card(post) {
 
   const box = make('article', { className: `box ${post.quiz ? 'drop' : ''}` }, head);
   if (post.text) box.append(make('p', { className: 'text', textContent: post.text }));
+  if (post.ai && canSpeak && post.text) box.append(make('button', { type: 'button', className: 'link', textContent: '▶ Listen', onclick: () => speak(post.text) }));
   if (post.quiz) box.append(quiz(post));
   if (post.image) {
-    const picture = make('img', { className: 'photo', src: post.image, alt: 'Photo posted by a student', loading: 'lazy' });
+    const picture = make('img', { className: 'photo', src: post.image, alt: post.ai ? 'Study card from an AI buddy' : 'Photo posted by a student', loading: 'lazy' });
     const frame = make('div', { className: 'frame' }, picture, make('span', { className: 'big-heart' }, icon('heart')));
     frame.ondblclick = () => {
       frame.classList.add('loved');

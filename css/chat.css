@@ -10,3 +10,13 @@
 .msg.me{align-self:flex-end;background:var(--blue);color:#fff}
 .chat .row{display:flex;gap:8px;margin:10px 0 6px}
 #message:empty{display:none}
+.live-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.live-bar [hidden],#liveNote[hidden]{display:none}
+.live-bar span{font-weight:700;color:#d92d20}
+.live-bar select{padding:7px;border:1px solid var(--border);border-radius:8px}
+.buddy-top{text-align:center}
+.buddy-top img{width:96px;height:96px;border-radius:50%}
+.buddy-actions{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#recent article{margin-bottom:12px}
+#recent p{white-space:pre-wrap;overflow-wrap:anywhere}
+#recent img{display:block;width:100%;margin-top:8px}

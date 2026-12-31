@@ -37,9 +37,11 @@ def _too_fast(user):
 
 def _item(row, user, can_delete=False):
     person = row.author
+    is_ai = person.student_id in ai.BOTS and not person.has_usable_password()
     return {'id': row.id, 'text': row.text, 'created': row.created, 'name': person.full_name,
-            'photo': f'/api/users/{person.pk}/photo/' if person.photo else None,
-            'ai': person.student_id in ai.BOTS and not person.has_usable_password(),
+            'photo': ai.photo_of(person.student_id) if is_ai
+            else f'/api/users/{person.pk}/photo/' if person.photo else None,
+            'ai': is_ai, 'bot': person.student_id if is_ai else None,
             'can_delete': can_delete or user.is_staff or row.author_id == user.id}
 
 
@@ -123,6 +125,10 @@ def posts(request):
             ai.ensure_challenge()
         except Exception as error:
             logging.getLogger('django.request').error('Quiz Drop failed: %s', error)
+        try:
+            ai.live_round()
+        except Exception as error:
+            logging.getLogger('django.request').error('AI round failed: %s', error)
     return _feed(request.user)
 
 
@@ -207,3 +213,21 @@ def delete_comment(request, comment_id):
         raise Http404
     comment.delete()
     return _feed(request.user)
+
+
+@api_view(['GET'])
+def buddy_profile(request, student_id):
+    """The public profile of an AI buddy. Students have no page like this."""
+    if student_id not in ai.BOTS:
+        raise Http404
+    account = ai.bot(student_id)
+    rows = (Post.objects.filter(author=account).defer('image')
+            .annotate(has_image=ExpressionWrapper(Q(image__isnull=False), output_field=BooleanField()))
+            .order_by('-id'))
+    return Response({
+        'id': student_id, 'name': account.full_name, 'about': ai.ABOUT[student_id],
+        'photo': ai.photo_of(student_id), 'posts': rows.count(),
+        'comments': Comment.objects.filter(author=account).count(),
+        'recent': [{'text': p.text, 'created': p.created,
+                    'image': f'/api/posts/{p.id}/image/' if p.has_image else None} for p in rows[:10]],
+    })

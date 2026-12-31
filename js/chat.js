@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { canSpeak, speak } from './speak.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('send');
@@ -16,6 +17,8 @@ function save(messages) {
   try { localStorage.setItem(key(), JSON.stringify(messages.slice(-40))); } catch { /* chat still works */ }
 }
 let chats = [];
+let liveSince = 0;
+let ticker;
 
 function draw() {
   const name = document.querySelector(`[data-bot="${current}"] b`).textContent;
@@ -56,6 +59,7 @@ form.addEventListener('submit', async (event) => {
     const { job } = await api('/api/ai-chat/', { bot: current, messages: messages.slice(-11) });
     chats = [...messages, { role: 'ai', text: await reply(job) }];
     save(chats);
+    if (liveSince) speak(chats.at(-1).text);
   } catch (error) {
     if (error.signedOut) location.replace('login.html');
     chats = messages.slice(0, -1);
@@ -75,12 +79,49 @@ $('who').addEventListener('click', (event) => {
   draw();
 });
 
+// ---------- live session: a timed voice talk with one buddy ----------
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function tick() {
+  const seconds = Math.floor((Date.now() - liveSince) / 1000);
+  $('clock').textContent = `Live ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function setLive(on) {
+  liveSince = on ? Date.now() : 0;
+  clearInterval(ticker);
+  if (on) { tick(); ticker = setInterval(tick, 1000); } else if (canSpeak) speechSynthesis.cancel();
+  $('live').textContent = on ? 'End session' : 'Start live session';
+  $('clock').hidden = $('liveNote').hidden = !on;
+  $('mic').hidden = $('lang').hidden = !on || !Recognition;
+}
+
+$('live').onclick = () => setLive(!liveSince);
+$('mic').onclick = () => {
+  if (waiting) return;
+  if (canSpeak) speechSynthesis.cancel();
+  const ear = new Recognition();
+  ear.lang = $('lang').value;
+  $('mic').textContent = 'Listening…';
+  $('mic').disabled = true;
+  ear.onresult = (event) => {
+    form.elements.text.value = event.results[0][0].transcript.slice(0, 500);
+    form.requestSubmit();
+  };
+  ear.onerror = () => { $('message').textContent = 'I could not hear you. Check the microphone or type instead.'; };
+  ear.onend = () => { $('mic').textContent = '🎤 Speak'; $('mic').disabled = false; };
+  ear.start();
+};
+
 $('clear').onclick = () => {
   chats = [];
   save(chats);
   draw();
 };
 
+const asked = new URLSearchParams(location.search);
+if (document.querySelector(`[data-bot="${CSS.escape(asked.get('bot') || '')}"]`)) current = asked.get('bot');
+if (asked.has('live')) setLive(true);
 draw();
 try {
   owner = (await api('/api/profile/')).student_id;
