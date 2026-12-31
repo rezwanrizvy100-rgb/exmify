@@ -116,7 +116,7 @@ def mentioned(text):
     return any(f'@{name.lower()}' in text.lower() for name, _ in BOTS.values())
 
 
-def generate(student_id, text, history=(), timeout=60):
+def generate(student_id, text, history=(), timeout=60, limit=500):
     name, job = BOTS[student_id]
     body = {'systemInstruction': {'parts': [{'text': RULES.format(name=name, job=job)}]},
             'contents': [*history, {'role': 'user', 'parts': [{'text': text}]}]}
@@ -128,7 +128,7 @@ def generate(student_id, text, history=(), timeout=60):
     with urllib.request.urlopen(request, timeout=timeout) as response:
         reply = json.load(response)
     parts = reply['candidates'][0]['content']['parts']
-    return ''.join(p.get('text', '') for p in parts if not p.get('thought')).strip()[:500]
+    return ''.join(p.get('text', '') for p in parts if not p.get('thought')).strip()[:limit]
 
 
 def _within_limit(user, kind='user', each=10, everyone=150):

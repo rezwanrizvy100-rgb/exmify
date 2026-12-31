@@ -45,6 +45,13 @@ class BuddyTests(APITestCase):
         Post.objects.filter(story=True).update(created=timezone.now() - timedelta(hours=25))
         self.assertEqual(self.client.get('/api/stories/').data, [])
 
+    def test_live_session_sends_a_picture_card(self, generate):
+        generate.return_value = 'Here it is.\n---\nForce\nF = ma'
+        body = {'bot': 'ai.nova', 'live': True, 'messages': [{'role': 'me', 'text': 'explain force'}]}
+        job = self.client.post('/api/ai-chat/', body, format='json').data['job']
+        reply = self.client.get(f'/api/ai-chat/?job={job}').data
+        self.assertEqual(reply, {'state': 'done', 'text': 'Here it is.', 'card': 'Force\nF = ma'})
+
     def test_private_chat(self, generate):
         body = {'bot': 'ai.nova', 'messages': [{'role': 'me', 'text': 'hi'}]}
         job = self.client.post('/api/ai-chat/', body, format='json').data['job']

@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { canSpeak, speak } from './speak.js';
+import { picture } from './card.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('send');
@@ -22,7 +23,10 @@ let ticker;
 
 function draw() {
   const name = document.querySelector(`[data-bot="${current}"] b`).textContent;
-  const rows = chats.map((m) => Object.assign(document.createElement('p'), { className: `msg ${m.role}`, textContent: m.text }));
+  const rows = chats.flatMap((m) => {
+    const bubble = Object.assign(document.createElement('p'), { className: `msg ${m.role}`, textContent: m.text });
+    return m.card ? [bubble, picture(m.card, name)] : [bubble];
+  });
   if (!rows.length) rows.push(Object.assign(document.createElement('p'), { className: 'muted', textContent: `Say hi to ${name}.` }));
   if (waiting) rows.push(Object.assign(document.createElement('p'), { className: 'muted', textContent: `${name} is typing…` }));
   $('log').replaceChildren(...rows);
@@ -39,7 +43,7 @@ async function reply(job) {
   for (let i = 0; i < 25; i += 1) {
     await new Promise((done) => { setTimeout(done, 1500); });
     const result = await api(`/api/ai-chat/?job=${job}`);
-    if (result.state === 'done') return result.text;
+    if (result.state === 'done') return result;
     if (result.state === 'error') break;
   }
   throw new Error('No reply this time. Please try again.');
@@ -56,8 +60,9 @@ form.addEventListener('submit', async (event) => {
   $('message').textContent = '';
   draw();
   try {
-    const { job } = await api('/api/ai-chat/', { bot: current, messages: messages.slice(-11) });
-    chats = [...messages, { role: 'ai', text: await reply(job) }];
+    const { job } = await api('/api/ai-chat/', { bot: current, live: Boolean(liveSince), messages: messages.slice(-11) });
+    const answer = await reply(job);
+    chats = [...messages, { role: 'ai', text: answer.text, card: answer.card }];
     save(chats);
     if (liveSince) speak(chats.at(-1).text);
   } catch (error) {
