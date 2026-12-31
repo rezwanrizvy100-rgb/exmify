@@ -1,0 +1,37 @@
+from unittest.mock import patch
+
+from django.core.cache import cache
+from rest_framework.test import APITestCase
+
+from core.models import Student
+
+from . import ai
+from .models import Comment, Post
+
+
+@patch.dict('os.environ', {'GEMINI_API_KEY': 'test'})
+@patch.object(ai, 'SYNC', True)
+@patch.object(ai, 'generate', return_value='Hello!')
+class BuddyTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.student = Student.objects.create_user('S1', 'pass-for-tests', full_name='One')
+        self.client.force_authenticate(self.student)
+
+    def test_buddy_joins_a_post_and_answers_back(self, generate):
+        self.client.post('/api/posts/', {'text': 'Studying physics tonight'}, format='multipart')
+        post = Post.objects.get(author=self.student)
+        self.assertEqual(Comment.objects.filter(post=post).count(), 1)
+        self.assertEqual(post.likes.count(), 1)
+        self.client.post(f'/api/posts/{post.id}/comment/', {'text': 'thanks'}, format='json')
+        self.assertEqual(Comment.objects.filter(post=post).count(), 3)
+
+    def test_private_chat(self, generate):
+        body = {'bot': 'ai.nova', 'messages': [{'role': 'me', 'text': 'hi'}]}
+        job = self.client.post('/api/ai-chat/', body, format='json').data['job']
+        reply = self.client.get(f'/api/ai-chat/?job={job}').data
+        self.assertEqual(reply, {'state': 'done', 'text': 'Hello!'})
+
+    def test_bad_messages_are_refused(self, generate):
+        for body in ({'bot': 'x', 'messages': []}, {'bot': 'ai.nova', 'messages': [{'text': 'a' * 501}]}):
+            self.assertEqual(self.client.post('/api/ai-chat/', body, format='json').status_code, 400)

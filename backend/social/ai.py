@@ -54,24 +54,24 @@ def mentioned(text):
     return any(f'@{name.lower()}' in text.lower() for name, _ in BOTS.values())
 
 
-def generate(student_id, text):
+def generate(student_id, text, history=(), timeout=60):
     name, job = BOTS[student_id]
     body = {'systemInstruction': {'parts': [{'text': RULES.format(name=name, job=job)}]},
-            'contents': [{'role': 'user', 'parts': [{'text': text}]}]}
+            'contents': [*history, {'role': 'user', 'parts': [{'text': text}]}]}
     model = os.getenv('AI_MODEL') or 'gemini-3.8-flash'
     request = urllib.request.Request(
         f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
         json.dumps(body).encode(),
         {'Content-Type': 'application/json', 'x-goog-api-key': os.environ['GEMINI_API_KEY']})
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         reply = json.load(response)
     parts = reply['candidates'][0]['content']['parts']
     return ''.join(p.get('text', '') for p in parts if not p.get('thought')).strip()[:500]
 
 
-def _within_limit(user):
+def _within_limit(user, kind='user', each=10, everyone=150):
     today = timezone.localdate().isoformat()
-    for key, limit in ((f'ai-user:{user.pk}:{today}', 10), (f'ai-all:{today}', 150)):
+    for key, limit in ((f'ai-{kind}:{user.pk}:{today}', each), (f'ai-{kind}-all:{today}', everyone)):
         cache.add(key, 0, 60 * 60 * 24)
         if cache.incr(key) > limit:
             return False
@@ -82,7 +82,9 @@ def _reply(post_id, student_id, text):
     try:
         answer = generate(student_id, text)
         if answer and Post.objects.filter(pk=post_id).exists():
-            Comment.objects.create(post_id=post_id, author=bot(student_id), text=answer)
+            account = bot(student_id)
+            Comment.objects.create(post_id=post_id, author=account, text=answer)
+            Post.objects.only('id').get(pk=post_id).likes.add(account)  # buddies react too
     except Exception as error:  # the feed must keep working without the AI
         logging.getLogger('django.request').error('AI reply failed: %s', error)
     finally:
@@ -92,13 +94,31 @@ def _reply(post_id, student_id, text):
 
 
 def maybe_reply(post, user, text, is_comment=False):
-    """Answer a question post, or any post or comment that mentions a buddy."""
-    asked = mentioned(text) or (not is_comment and text.rstrip().endswith(('?', '？')))
-    if not asked or not os.getenv('GEMINI_API_KEY') or not _within_limit(user):
+    """Buddies join in like classmates: on new posts, when asked, and when you answer them."""
+    text = text.strip()
+    if not text or not os.getenv('GEMINI_API_KEY'):
         return
-    student_id = pick_bot(text)
+    asked = mentioned(text) or (not is_comment and text.endswith(('?', '？')))
+    earlier = None
+    if is_comment and post.author_id == user.pk:  # carry on a talk on your own post
+        earlier = (Comment.objects.filter(post=post, author__student_id__in=BOTS)
+                   .select_related('author').order_by('-id').first())
+    if asked or earlier:
+        if not _within_limit(user):
+            return
+    # Nobody asked: join a few new posts a day, without using up the question limit.
+    elif is_comment or not _within_limit(user, 'join', 3, 40):
+        return
+
+    student_id = earlier.author.student_id if earlier and not mentioned(text) else pick_bot(text)
+    context = text
+    if is_comment:
+        talk = list(Comment.objects.filter(post=post).select_related('author').order_by('-id')[:6])
+        lines = [f'{c.author.full_name}: {c.text[:300]}' for c in reversed(talk)]
+        context = f'Post: {post.text[:600]}\nComments so far:\n' + '\n'.join(lines)
+    elif not asked:
+        context = f'A student posted this. Add one short, friendly comment:\n{text}'
     cache.set(f'thinking:{post.pk}', BOTS[student_id][0], 90)
-    context = text if not is_comment else f'Post: {post.text[:600]}\nStudent comment: {text}'
     if SYNC:
         _reply(post.pk, student_id, context)
     else:

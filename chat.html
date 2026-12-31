@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI chat | EXMIFY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+  body { background: var(--soft); }
+  .navbar { background: #fff; }
+  .layout { display: grid; grid-template-columns: minmax(0, 620px) 300px; gap: 20px; justify-content: center; padding: 20px 12px; align-items: start; }
+  @media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 620px); } .side { order: -1; } }
+  .box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .head, .row, .actions-bar, .comment { display: flex; gap: 10px; align-items: center; }
+  .row { flex-wrap: wrap; margin: 8px 0; }
+  .avatar-s { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+  .field { flex: 1; min-width: 0; width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--soft); font: inherit; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; }
+  .photo { display: block; width: 100%; border-radius: 8px; margin: 8px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .actions-bar { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 8px 0; }
+  .act { flex: 1; background: none; border: 0; padding: 9px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .act[aria-pressed="true"] { color: #1677ff; }
+  .comment { align-items: flex-start; margin: 10px 0; }
+  .bubble { background: var(--soft); border-radius: 16px; padding: 8px 12px; min-width: 0; }
+  .bubble .text { margin: 2px 0 0; }
+  .link { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .push { margin-left: auto; }
+</style>
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1188ff">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<script defer src="/js/pwa.js"></script>
+<link rel="icon" type="image/svg+xml" href="/assets/images/exmify-icon.svg">
+<link rel="stylesheet" href="css/motion.css">
+<script defer src="js/motion.js"></script>
+<script src="js/loader.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="css/social.css">
+<link rel="stylesheet" href="css/chat.css">
+</head>
+<body class="ui">
+<header class="xn">
+  <div class="xn-in">
+    <a class="xn-brand" href="index.html"><img src="/assets/images/exmify-wordmark.svg" alt="EXMIFY" style="height:22px;width:auto;display:block"></a>
+    <nav class="xn-links" aria-label="Main"><a href="dashboard.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a><a href="community.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"/></svg><span>Community</span></a></nav>
+    <div class="xn-user">
+      <button class="xn-btn" id="xnButton" type="button" aria-expanded="false" aria-label="Account menu">
+        <img id="xnPhoto" src="assets/images/default-avatar.svg" alt=""><span class="xn-name" id="xnName">Account</span><svg class="xn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="xn-menu" id="xnMenu" hidden>
+        <p class="xn-id" id="xnId"></p>
+        <a href="profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile and settings</a>
+        <button class="xn-out" id="xnLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="xn-tabs" aria-label="Main"><a href="dashboard.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a><a href="community.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 7"/></svg><span>Community</span></a><a href="profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a></nav>
+<main class="chat">
+  <h1>AI chat</h1>
+  <p class="muted">These are AI buddies, not people. They can be wrong. Your messages are sent to Google Gemini, so do not share personal details.</p>
+  <div class="chat-who" id="who">
+    <button type="button" data-bot="ai.nova" aria-pressed="true"><b>Nova</b><span>Science, maths, ICT</span></button>
+    <button type="button" data-bot="ai.sage" aria-pressed="false"><b>Sage</b><span>English, Bangla</span></button>
+    <button type="button" data-bot="ai.buddy" aria-pressed="false"><b>Buddy</b><span>Study plan, stress</span></button>
+  </div>
+  <section class="box">
+    <div id="log" aria-live="polite"></div>
+    <p id="message" role="status"></p>
+    <form id="send" class="row">
+      <input class="field" name="text" maxlength="500" placeholder="Write a message" autocomplete="off" required>
+      <button class="btn btn-primary" type="submit">Send</button>
+    </form>
+    <button class="link" type="button" id="clear">Clear this chat</button>
+  </section>
+</main>
+<script type="module" src="js/chat.js"></script>
+<script type="module" src="js/navbar.js"></script>
+<script type="module" src="js/shell.js"></script>
+</body>
+</html>

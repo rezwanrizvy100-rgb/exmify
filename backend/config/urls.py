@@ -6,7 +6,7 @@ from django.urls import path, re_path
 from django.views.static import serve
 
 from core import competition, custom, push, views
-from social import friends_api as social_views, posts
+from social import chat, friends_api as social_views, posts
 
 # Some Windows PCs send .js with the wrong type, which breaks ES modules.
 mimetypes.add_type('text/javascript', '.js')
@@ -34,6 +34,7 @@ urlpatterns = [
     path('api/profile/photo/', views.profile_photo),
     path('api/profile/photo/delete/', views.profile_photo_delete),
     path('api/password/', views.change_password),
+    path('api/ai-chat/', chat.ai_chat),
     path('api/posts/', posts.posts),
     path('api/posts/<int:post_id>/image/', posts.post_image),
     path('api/posts/<int:post_id>/react/', posts.react),
@@ -63,7 +64,7 @@ urlpatterns = [
     # Frontend pages. Only these files and folders are public, never backend/.
     path('', views.landing),
     path('index.html', views.landing),
-    re_path(r'^(?P<path>(dashboard|exam|results|login|register|profile|community)\.html)$', serve,
+    re_path(r'^(?P<path>(dashboard|exam|results|login|register|profile|community|chat)\.html)$', serve,
             {'document_root': FRONTEND}),
     *[re_path(rf'^{folder}/(?P<path>.*)$', serve, {'document_root': FRONTEND / folder})
       for folder in ('css', 'js', 'assets')],
