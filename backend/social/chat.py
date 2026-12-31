@@ -9,27 +9,29 @@ from django.core.cache import cache
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from . import ai
+from . import ai, pictures
 
 KEEP = 10  # how many earlier messages the buddy gets to see
 WANTS_PICTURE = re.compile(r'\b(picture|pic|image|photo|diagram|card|chart)s?\b|ছবি|চিত্র', re.I)
-CARD = ('\n\n(The site can show a picture card. After your reply, add a line with only --- and then '
-        'up to 6 very short lines for the card: a title, then the key points. You may use arrows.)')
+PICTURE = ('\n\n(The site can show a real picture. After your reply, add a line with only --- and then '
+           '2 to 4 English words naming what to show, for example: plant cell)')
+
 
 
 def _fail(message, status=400):
     return Response({'error': message}, status=status)
 
 
-def _answer(job_key, busy_key, student_id, text, history, card):
+def _answer(job_key, busy_key, student_id, text, history, wants):
     try:
-        answer = ai.generate(student_id, text + (CARD if card else ''), history, timeout=30,
-                             limit=900 if card else 500)
-        words, _, lines = answer.partition('---')
-        words, lines = words.strip()[:500], lines.strip(' -\n')[:400]
-        result = {'state': 'done', 'text': words or lines} if words or lines else {'state': 'error'}
-        if card and words and lines:
-            result['card'] = lines
+        answer = ai.generate(student_id, text + (PICTURE if wants else ''), history, timeout=30,
+                             limit=700 if wants else 500)
+        words, _, term = answer.partition('---')
+        words, term = words.strip()[:500], term.strip(' -\n').split('\n')[0]
+        result = {'state': 'done', 'text': words} if words else {'state': 'error'}
+        found = pictures.find(term) if wants and words and term else None
+        if found:
+            result['picture'] = found
     except Exception as error:  # quota used up, network trouble or a changed reply
         logging.getLogger('django.request').error('AI chat failed: %s', error)
         result = {'state': 'error'}
@@ -76,8 +78,8 @@ def ai_chat(request):
     job_key = f'chat:{user.pk}:{job}'
     cache.set(job_key, {'state': 'working'}, 5 * 60)
     # A picture comes with every live-session reply, or when the student asks for one.
-    card = bool(data.get('live')) or bool(WANTS_PICTURE.search(last))
-    args = (job_key, busy_key, student_id, last, turns, card)
+    wants = bool(data.get('live')) or bool(WANTS_PICTURE.search(last))
+    args = (job_key, busy_key, student_id, last, turns, wants)
     if ai.SYNC:
         _answer(*args)
     else:

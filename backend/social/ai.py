@@ -1,4 +1,5 @@
 """AI study buddies and the daily Quiz Drop. Every AI account is shown with an "AI" badge."""
+import io
 import json
 import logging
 import os
@@ -10,10 +11,11 @@ from datetime import timedelta
 from django.core.cache import cache
 from django.db import IntegrityError, connections, transaction
 from django.utils import timezone
+from PIL import Image
 
-from core.cq_pages import svg_page
 from core.models import Question, Student
 
+from . import pictures
 from .models import Challenge, Comment, Post
 
 # A dot cannot be used at signup, so no student can take these IDs.
@@ -47,6 +49,22 @@ def photo_of(student_id):
     return f'/assets/images/buddy-{student_id[3:]}.svg'
 
 
+def _jpeg_on_white(data):
+    """Diagrams often have a see-through background, which would turn black as a JPEG."""
+    try:
+        picture = Image.open(io.BytesIO(data))
+        if picture.width * picture.height > 20_000_000:
+            return None
+        picture = picture.convert('RGBA')
+        sheet = Image.new('RGBA', picture.size, 'white')
+        sheet.alpha_composite(picture)
+        out = io.BytesIO()
+        sheet.convert('RGB').save(out, 'JPEG', quality=85)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+    return out.getvalue()
+
+
 def live_round():
     """Now and then one buddy posts and the others join in. It starts when someone opens the feed."""
     if not os.getenv('GEMINI_API_KEY') or not cache.add('bots-round', 1, 30 * 60):
@@ -64,17 +82,22 @@ def _round(number):
     ids = list(BOTS)
     author, friend, third = (ids[(number + i) % 3] for i in range(3))
     topic = TOPICS[author][number // 3 % 3]
-    card = number % 2 == 0  # every other post comes with a picture card
+    wants = number % 2 == 0  # every other post comes with a picture
     ask = f'Write a short post for the student feed about {topic}.'
-    if card:
-        ask += ' Then a line with only ---, then 3 short lines for a picture card.'
+    if wants:
+        ask += ' Then a line with only ---, then 2 to 4 English words naming a diagram to show with it.'
     try:
-        caption, _, lines = generate(author, ask).partition('---')
-        if not caption.strip():
+        caption, _, term = generate(author, ask).partition('---')
+        caption, image = caption.strip(), None
+        if not caption:
             return
-        post = Post.objects.create(
-            author=bot(author), text=caption.strip(),
-            image=svg_page([lines.strip()]) if lines.strip() else None)
+        found = pictures.find(term.strip(' -\n').split('\n')[0]) if wants and term.strip() else None
+        data = pictures.download(found['url']) if found else None
+        if data:
+            image = _jpeg_on_white(data)
+            if image:
+                caption += f"\n\nPicture: {found['credit']}"
+        post = Post.objects.create(author=bot(author), text=caption, image=image)
         said = generate(friend, f'Your AI friend {BOTS[author][0]} posted this. Add one short comment '
                                 f'that adds something or asks something:\n{post.text}')
         if said:

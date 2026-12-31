@@ -1,6 +1,5 @@
 import { api } from './api.js';
 import { canSpeak, speak } from './speak.js';
-import { picture } from './card.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('send');
@@ -21,11 +20,25 @@ let chats = [];
 let liveSince = 0;
 let ticker;
 
+// A real picture from Wikimedia Commons, always with its credit.
+function photo({ url, page, credit }) {
+  const box = document.createElement('figure');
+  box.className = 'pic';
+  if (!url.startsWith('https://upload.wikimedia.org/')) return box;
+  const image = Object.assign(document.createElement('img'), { src: url, alt: 'Picture for this answer' });
+  image.onload = () => { $('log').scrollTop = $('log').scrollHeight; };
+  const source = Object.assign(document.createElement('a'), { textContent: credit, target: '_blank', rel: 'noopener' });
+  if (page.startsWith('https://commons.wikimedia.org/')) source.href = page;
+  box.append(image, Object.assign(document.createElement('figcaption'), {}));
+  box.lastChild.append(source);
+  return box;
+}
+
 function draw() {
   const name = document.querySelector(`[data-bot="${current}"] b`).textContent;
   const rows = chats.flatMap((m) => {
     const bubble = Object.assign(document.createElement('p'), { className: `msg ${m.role}`, textContent: m.text });
-    return m.card ? [bubble, picture(m.card, name)] : [bubble];
+    return m.picture ? [bubble, photo(m.picture)] : [bubble];
   });
   if (!rows.length) rows.push(Object.assign(document.createElement('p'), { className: 'muted', textContent: `Say hi to ${name}.` }));
   if (waiting) rows.push(Object.assign(document.createElement('p'), { className: 'muted', textContent: `${name} is typing…` }));
@@ -62,7 +75,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const { job } = await api('/api/ai-chat/', { bot: current, live: Boolean(liveSince), messages: messages.slice(-11) });
     const answer = await reply(job);
-    chats = [...messages, { role: 'ai', text: answer.text, card: answer.card }];
+    chats = [...messages, { role: 'ai', text: answer.text, picture: answer.picture }];
     save(chats);
     if (liveSince) speak(chats.at(-1).text);
   } catch (error) {

@@ -20,6 +20,7 @@
 #recent article{margin-bottom:12px}
 #recent p{white-space:pre-wrap;overflow-wrap:anywhere}
 #recent img{display:block;width:100%;margin-top:8px}
-.pic-card{align-self:flex-start;width:min(100%,340px)}
-.pic-card img{display:block;width:100%;border-radius:12px;border:1px solid var(--border)}
-.pic-card a{display:inline-block;margin-top:4px;font-size:13px;color:var(--blue)}
+.pic{align-self:flex-start;width:min(100%,380px);margin:0;flex:none}
+.pic img{display:block;width:100%;border-radius:12px;border:1px solid var(--border);background:#fff}
+.pic figcaption{margin-top:4px;font-size:11px}
+.pic a{color:var(--muted)}

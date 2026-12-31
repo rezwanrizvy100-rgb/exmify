@@ -7,7 +7,7 @@ from rest_framework.test import APITestCase
 
 from core.models import Student
 
-from . import ai
+from . import ai, pictures
 from .models import Comment, Post
 
 
@@ -45,12 +45,15 @@ class BuddyTests(APITestCase):
         Post.objects.filter(story=True).update(created=timezone.now() - timedelta(hours=25))
         self.assertEqual(self.client.get('/api/stories/').data, [])
 
-    def test_live_session_sends_a_picture_card(self, generate):
-        generate.return_value = 'Here it is.\n---\nForce\nF = ma'
-        body = {'bot': 'ai.nova', 'live': True, 'messages': [{'role': 'me', 'text': 'explain force'}]}
-        job = self.client.post('/api/ai-chat/', body, format='json').data['job']
+    def test_live_session_sends_a_real_picture(self, generate):
+        generate.return_value = 'Here it is.\n---\nplant cell'
+        found = {'url': 'https://upload.wikimedia.org/a.png', 'page': 'p', 'credit': 'c'}
+        body = {'bot': 'ai.nova', 'live': True, 'messages': [{'role': 'me', 'text': 'explain cells'}]}
+        with patch.object(pictures, 'find', return_value=found) as find:
+            job = self.client.post('/api/ai-chat/', body, format='json').data['job']
+        find.assert_called_once_with('plant cell')
         reply = self.client.get(f'/api/ai-chat/?job={job}').data
-        self.assertEqual(reply, {'state': 'done', 'text': 'Here it is.', 'card': 'Force\nF = ma'})
+        self.assertEqual(reply, {'state': 'done', 'text': 'Here it is.', 'picture': found})
 
     def test_private_chat(self, generate):
         body = {'bot': 'ai.nova', 'messages': [{'role': 'me', 'text': 'hi'}]}
