@@ -55,6 +55,15 @@ class BuddyTests(APITestCase):
         reply = self.client.get(f'/api/ai-chat/?job={job}').data
         self.assertEqual(reply, {'state': 'done', 'text': 'Here it is.', 'picture': found})
 
+    def test_buddy_remembers_the_picture_it_sent(self, generate):
+        picture = {'url': 'u', 'page': 'p', 'credit': 'Ann'}
+        body = {'bot': 'ai.nova', 'messages': [
+            {'role': 'me', 'text': 'a cell'}, {'role': 'ai', 'text': 'Here.', 'picture': picture},
+            {'role': 'me', 'text': 'who made it'}]}
+        self.client.post('/api/ai-chat/', body, format='json')
+        history = generate.call_args.args[2]
+        self.assertIn('attached a picture', history[-1]['parts'][0]['text'])
+
     def test_private_chat(self, generate):
         body = {'bot': 'ai.nova', 'messages': [{'role': 'me', 'text': 'hi'}]}
         job = self.client.post('/api/ai-chat/', body, format='json').data['job']

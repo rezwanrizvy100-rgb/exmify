@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from . import ai, pictures
 
 KEEP = 10  # how many earlier messages the buddy gets to see
-WANTS_PICTURE = re.compile(r'\b(picture|pic|image|photo|diagram|card|chart)s?\b|ছবি|চিত্র', re.I)
+WANTS_PICTURE = re.compile(r'\b(picture|pic|image|photo|diagram|card|chart)s?\b|\b(chobi|chhobi)\b|ছবি|চিত্র', re.I)
 PICTURE = ('\n\n(The site can show a real picture. After your reply, add a line with only --- and then '
            '2 to 4 English words naming what to show, for example: plant cell)')
 
@@ -57,7 +57,12 @@ def ai_chat(request):
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
             return _fail('Each message can be up to 500 characters.')
         role = 'model' if message.get('role') == 'ai' else 'user'
-        turns.append({'role': role, 'parts': [{'text': text.strip()}]})
+        text = text.strip()
+        # Without this note the buddy forgets that a picture went out with its reply.
+        picture = message.get('picture')
+        if role == 'model' and isinstance(picture, dict):
+            text += f'\n(The site attached a picture to this reply. Credit: {str(picture.get("credit", ""))[:100]})'
+        turns.append({'role': role, 'parts': [{'text': text}]})
     if turns[-1]['role'] != 'user':
         return _fail('Write a message.')
     if not os.getenv('GEMINI_API_KEY'):
