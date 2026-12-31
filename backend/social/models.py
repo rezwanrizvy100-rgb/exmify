@@ -48,3 +48,29 @@ class Comment(models.Model):
 
     def __str__(self):
         return self.text[:60]
+
+
+class PostReaction(models.Model):
+    """Which reaction someone chose. A like without a row here is a plain Like."""
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='reactions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=10)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['post', 'user'], name='one_reaction_per_post')]
+
+
+class Challenge(models.Model):
+    """The daily Quiz Drop."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, related_name='challenge')
+    question = models.ForeignKey('core.Question', on_delete=models.CASCADE, related_name='+')
+    day = models.DateField(unique=True)
+
+
+class ChallengeAnswer(models.Model):
+    challenge = models.ForeignKey(Challenge, on_delete=models.CASCADE, related_name='answers')
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    option = models.ForeignKey('core.Option', on_delete=models.CASCADE, related_name='+')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['challenge', 'student'], name='one_quiz_answer')]

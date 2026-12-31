@@ -10,7 +10,7 @@ from .models import Attempt, Battle, Exam, Student
 
 @api_view(['GET'])
 def leaderboard(request):
-    students = (Student.objects.filter(is_staff=False)
+    students = (Student.objects.filter(is_staff=False, is_active=True)
                 .order_by('-xp', 'full_name', 'pk')[:25])
     return Response({
         'entries': [

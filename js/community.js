@@ -2,6 +2,9 @@ import { api } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const DEFAULT = 'assets/images/default-avatar.svg';
+const AI_FACE = 'assets/images/exmify-icon.svg';
+const REACTIONS = { like: ['thumbs-up', 'Like'], love: ['heart', 'Love'], haha: ['face-laugh-squint', 'Haha'],
+  wow: ['face-surprise', 'Wow'], proud: ['hands-clapping', 'Proud'] };
 
 // textContent only, so nothing a student types can run as code.
 function make(tag, props = {}, ...children) {
@@ -31,7 +34,13 @@ async function upload(url, body) {
 const button = (label, action, className = 'link') =>
   make('button', { type: 'button', className, textContent: label, onclick: () => run(action) });
 
-const avatar = (src) => make('img', { className: 'avatar-s', src: src || DEFAULT, alt: '' });
+const avatar = (item) => make('img', { className: 'avatar-s', src: item.photo || (item.ai ? AI_FACE : DEFAULT), alt: '' });
+const icon = (name) => make('i', { className: `fa-solid fa-${name}`, ariaHidden: 'true' });
+const who = (item) => {
+  const name = make('strong', { textContent: item.name });
+  if (!item.ai) return name;
+  return make('span', {}, name, make('span', { className: 'ai-badge', textContent: 'AI', title: 'AI account. It can be wrong.' }));
+};
 
 function ago(value) {
   const minutes = Math.floor((Date.now() - new Date(value)) / 60000);
@@ -47,33 +56,100 @@ const remove = (url) => async () => {
 
 function comment(item) {
   const bubble = make('div', { className: 'bubble' },
-    make('strong', { textContent: item.name }),
+    who(item),
     make('p', { className: 'text', textContent: item.text }));
   const below = make('div', { className: 'muted', textContent: ago(item.created) });
   if (item.can_delete) below.append(button('Delete', remove(`/api/comments/${item.id}/delete/`)));
-  return make('div', { className: 'comment' }, avatar(item.photo), make('div', {}, bubble, below));
+  return make('div', { className: 'comment' }, avatar(item), make('div', {}, bubble, below));
 }
 
 const drafts = {}; // replies being typed survive a redraw
+let burst = null; // the post whose reaction should pop
+
+async function react(post, kind) {
+  burst = post.id;
+  drawFeed(await api(`/api/posts/${post.id}/react/`, { kind }));
+}
+
+function reactButton(post) {
+  const [glyph, label] = REACTIONS[post.mine || 'like'];
+  const main = make('button', { type: 'button', className: `act react r-${post.mine || 'none'}` }, icon(glyph), ` ${label}`);
+  main.setAttribute('aria-pressed', Boolean(post.mine));
+  const tray = make('div', { className: 'tray', role: 'group', ariaLabel: 'Reactions' },
+    ...Object.entries(REACTIONS).map(([kind, [name, text]]) =>
+      make('button', { type: 'button', className: `r-${kind}`, title: text, ariaLabel: text,
+        onclick: () => run(() => react(post, kind)) }, icon(name))));
+  const wrap = make('div', { className: `react-wrap ${burst === post.id && post.mine ? 'pop' : ''}` }, main, tray);
+  let timer;
+  let held = false; // a long press opens the tray on phones
+  main.onpointerdown = () => { held = false; timer = setTimeout(() => { held = true; wrap.classList.add('open'); }, 420); };
+  main.onpointerup = main.onpointerleave = () => clearTimeout(timer);
+  main.onclick = () => { if (!held) run(() => react(post, post.mine || 'like')); };
+  main.oncontextmenu = (event) => event.preventDefault();
+  return wrap;
+}
+
+function quiz(post) {
+  const q = post.quiz;
+  const box = make('div', { className: 'quiz' });
+  q.options.forEach((option, i) => {
+    const done = Boolean(q.mine);
+    const state = !done ? '' : option.id === q.correct ? 'right' : option.id === q.mine ? 'wrong' : 'dim';
+    const row = make('button', { type: 'button', className: `quiz-option ${state}`, disabled: done },
+      make('b', { textContent: 'ABCD'[i] }), make('span', { textContent: option.text }));
+    if (done) {
+      row.style.setProperty('--share', `${q.share[option.id]}%`);
+      row.append(make('small', { textContent: `${q.share[option.id]}%` }));
+      if (option.id === q.correct) row.append(icon('circle-check'));
+      else if (option.id === q.mine) row.append(icon('circle-xmark'));
+    }
+    row.onclick = () => run(async () => drawFeed(await api(`/api/posts/${post.id}/answer/`, { option: option.id })));
+    box.append(row);
+  });
+  const note = !q.mine ? 'Tap an answer. A correct first try earns 2 XP.'
+    : q.mine === q.correct ? 'Correct! +2 XP' : 'Not this time. Now you know it.';
+  box.append(make('div', { className: 'muted', textContent: `${note} · ${q.answers} answered` }));
+  return box;
+}
+
+function summary(post) {
+  const kinds = Object.entries(post.reactions).sort((a, b) => b[1] - a[1]);
+  const total = kinds.reduce((sum, [, n]) => sum + n, 0);
+  const line = make('div', { className: 'muted summary' });
+  line.append(...kinds.slice(0, 3).map(([kind]) => make('span', { className: `dot r-${kind}` }, icon(REACTIONS[kind][0]))));
+  line.append(`${total} reaction${total === 1 ? '' : 's'} · ${post.comments.length} comment${post.comments.length === 1 ? '' : 's'}`);
+  return line;
+}
 
 function card(post) {
-  const head = make('div', { className: 'head' }, avatar(post.photo),
-    make('div', {}, make('strong', { textContent: post.name }),
-      make('div', { className: 'muted', textContent: ago(post.created) })));
+  const head = make('div', { className: 'head' }, avatar(post),
+    make('div', {}, who(post), make('div', { className: 'muted', textContent: ago(post.created) })));
   if (post.can_delete) head.append(button('Delete', remove(`/api/posts/${post.id}/delete/`), 'link push'));
 
-  const box = make('article', { className: 'box' }, head);
+  const box = make('article', { className: `box ${post.quiz ? 'drop' : ''}` }, head);
   if (post.text) box.append(make('p', { className: 'text', textContent: post.text }));
-  if (post.image) box.append(make('img', { className: 'photo', src: post.image, alt: 'Photo posted by a student', loading: 'lazy' }));
-  box.append(make('div', { className: 'muted', textContent: `${post.likes} like${post.likes === 1 ? '' : 's'} · ${post.comments.length} comment${post.comments.length === 1 ? '' : 's'}` }));
+  if (post.quiz) box.append(quiz(post));
+  if (post.image) {
+    const picture = make('img', { className: 'photo', src: post.image, alt: 'Photo posted by a student', loading: 'lazy' });
+    const frame = make('div', { className: 'frame' }, picture, make('span', { className: 'big-heart' }, icon('heart')));
+    frame.ondblclick = () => {
+      frame.classList.add('loved');
+      setTimeout(() => run(async () => { if (post.mine !== 'love') await react(post, 'love'); }), 600);
+    };
+    box.append(frame);
+  }
+  box.append(summary(post));
 
-  const input = make('input', { className: 'field', placeholder: 'Write a comment', maxLength: 500, required: true, value: drafts[post.id] || '' });
+  const input = make('input', { className: 'field', placeholder: 'Write a comment (try @nova)', maxLength: 500, required: true, value: drafts[post.id] || '' });
+  input.dataset.post = post.id;
   input.oninput = () => { drafts[post.id] = input.value; };
-  const like = button(post.liked ? '👍 Liked' : '👍 Like', async () => drawFeed(await api(`/api/posts/${post.id}/like/`, {})), 'act');
-  like.setAttribute('aria-pressed', post.liked);
-  box.append(make('div', { className: 'actions-bar' }, like,
-    make('button', { type: 'button', className: 'act', textContent: '💬 Comment', onclick: () => input.focus() })));
+  box.append(make('div', { className: 'actions-bar' }, reactButton(post),
+    make('button', { type: 'button', className: 'act', onclick: () => input.focus() }, icon('comment'), ' Comment')));
   box.append(...post.comments.map(comment));
+  if (post.thinking) {
+    box.append(make('div', { className: 'typing', role: 'status' }, `${post.thinking} is typing`,
+      make('i'), make('i'), make('i')));
+  }
 
   const form = make('form', { className: 'row' }, input, make('button', { className: 'btn', textContent: 'Send' }));
   form.onsubmit = (event) => {
@@ -88,10 +164,25 @@ function card(post) {
   return box;
 }
 
+let poll;
+let tries = 0;
 function drawFeed(posts) {
+  const typing = document.activeElement?.dataset?.post;
   $('feed').replaceChildren(...posts.map(card));
   if (!posts.length) $('feed').textContent = 'No posts yet. Be the first.';
+  const again = typing && $('feed').querySelector(`input[data-post="${typing}"]`);
+  if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  burst = null;
+  clearTimeout(poll);
+  if (!posts.some((p) => p.thinking)) tries = 0;
+  else if (tries++ < 30) poll = setTimeout(() => run(async () => drawFeed(await api('/api/posts/'))), 3000);
 }
+
+$('postForm').after(make('p', { className: 'muted ai-note', textContent:
+  'Ask a question ending with "?" or mention @nova, @sage or @buddy. AI replies come from Google Gemini and can be wrong.' }));
+document.addEventListener('pointerdown', (event) => {
+  document.querySelectorAll('.react-wrap.open').forEach((w) => { if (!w.contains(event.target)) w.classList.remove('open'); });
+});
 
 function drawFriends(data) {
   const act = (url, id) => async () => drawFriends(await api(url, { id }));
