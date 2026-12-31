@@ -6,7 +6,7 @@ from django.urls import path, re_path
 from django.views.static import serve
 
 from core import competition, custom, push, views
-from social import chat, friends_api as social_views, posts
+from social import chat, friends_api as social_views, posts, stories
 
 # Some Windows PCs send .js with the wrong type, which breaks ES modules.
 mimetypes.add_type('text/javascript', '.js')
@@ -36,6 +36,7 @@ urlpatterns = [
     path('api/password/', views.change_password),
     path('api/ai-chat/', chat.ai_chat),
     path('api/ai-buddies/<str:student_id>/', posts.buddy_profile),
+    path('api/stories/', stories.stories),
     path('api/posts/', posts.posts),
     path('api/posts/<int:post_id>/image/', posts.post_image),
     path('api/posts/<int:post_id>/react/', posts.react),

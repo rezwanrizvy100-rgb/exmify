@@ -233,7 +233,11 @@ $('postForm').addEventListener('submit', (event) => {
     if (!body.get('photo').size) body.delete('photo');
     drawFeed(await upload('/api/posts/', body));
     form.reset();
-  }).finally(() => { send.disabled = false; });
+    $('composer').close();
+  }).finally(() => {
+    send.disabled = false;
+    $('postError').textContent = $('message').textContent; // show problems inside the box
+  });
 });
 
 $('friendForm').addEventListener('submit', (event) => {

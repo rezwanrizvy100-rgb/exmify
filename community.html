@@ -44,6 +44,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="css/social.css">
+<link rel="stylesheet" href="css/stories.css">
 </head>
 <body class="ui">
 <header class="xn">
@@ -70,14 +71,42 @@
 <main class="layout">
   <section>
     <p id="message" role="status"></p>
-    <form id="postForm" class="box">
-      <div class="head"><img id="me" class="avatar-s" src="assets/images/default-avatar.svg" alt="">
-        <textarea class="field" name="text" rows="2" maxlength="1000" placeholder="What is on your mind?"></textarea></div>
-      <div class="row">
-        <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png"></label>
-        <button class="btn btn-primary push" type="submit">Post</button>
-      </div>
-    </form>
+    <div class="stories" id="stories" aria-label="Stories"></div>
+    <div class="box head">
+      <img id="me" class="avatar-s" src="assets/images/default-avatar.svg" alt="">
+      <button type="button" class="mind" id="openComposer">What is on your mind?</button>
+    </div>
+    <dialog id="composer" class="sheet" aria-labelledby="composerTitle">
+      <div class="sheet-top"><h2 id="composerTitle">Create post</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+      <form id="postForm">
+        <textarea class="field" name="text" rows="5" maxlength="1000" placeholder="What is on your mind?"></textarea>
+        <div class="row">
+          <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png"></label>
+          <button class="btn btn-primary push" type="submit">Post</button>
+        </div>
+        <p class="sheet-error" id="postError" role="alert"></p>
+      </form>
+    </dialog>
+    <dialog id="storyMaker" class="sheet" aria-labelledby="makerTitle">
+      <div class="sheet-top"><h2 id="makerTitle">Add to your story</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+      <form id="storyForm">
+        <textarea class="field" name="text" rows="3" maxlength="200" placeholder="Say something (optional with a photo)"></textarea>
+        <div class="row">
+          <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png"></label>
+          <button class="btn btn-primary push" type="submit">Share</button>
+        </div>
+        <p class="sheet-note">Everyone on EXMIFY can see your story for 24 hours.</p>
+        <p class="sheet-error" id="storyError" role="alert"></p>
+      </form>
+    </dialog>
+    <dialog id="viewer" class="viewer" aria-label="Story">
+      <div class="bars" id="bars"></div>
+      <div class="sheet-top"><img class="avatar-s" id="storyPhoto" alt=""><div><b id="storyName"></b><small id="storyTime"></small></div>
+        <button type="button" class="x" data-close aria-label="Close">×</button></div>
+      <div class="stage" id="stage"></div>
+      <div class="viewer-nav"><button type="button" id="prevStory">‹ Back</button>
+        <button type="button" id="deleteStory">Delete</button><button type="button" id="nextStory">Next ›</button></div>
+    </dialog>
     <div id="feed" aria-live="polite"></div>
   </section>
   <aside class="side box">
@@ -94,6 +123,7 @@
   </aside>
 </main>
 <script type="module" src="js/community.js"></script>
+<script type="module" src="js/stories.js"></script>
 <script type="module" src="js/navbar.js"></script>
 <script type="module" src="js/shell.js"></script>
 </body>

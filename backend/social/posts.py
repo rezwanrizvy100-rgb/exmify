@@ -58,7 +58,7 @@ def _quiz(challenge, user):
 
 
 def _feed(user):
-    rows = (Post.objects.select_related('author', 'challenge__question')
+    rows = (Post.objects.filter(story=False).select_related('author', 'challenge__question')
             .prefetch_related('comments__author', 'likes', 'reactions',
                               'challenge__answers', 'challenge__question__options')
             .defer('image')

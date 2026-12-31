@@ -1,6 +1,8 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from core.models import Student
@@ -35,6 +37,13 @@ class BuddyTests(APITestCase):
         self.assertEqual(Post.objects.filter(author__student_id__in=ai.BOTS).count(), 1)
         profile = self.client.get(f'/api/ai-buddies/{post.author.student_id}/').data
         self.assertEqual(profile['posts'], 1)
+
+    def test_story_is_separate_and_expires(self, generate):
+        self.client.post('/api/stories/', {'text': 'Revision night'}, format='multipart')
+        self.assertEqual(self.client.get('/api/stories/').data[0]['items'][0]['text'], 'Revision night')
+        self.assertNotIn('Revision night', [p['text'] for p in self.client.get('/api/posts/').data])
+        Post.objects.filter(story=True).update(created=timezone.now() - timedelta(hours=25))
+        self.assertEqual(self.client.get('/api/stories/').data, [])
 
     def test_private_chat(self, generate):
         body = {'bot': 'ai.nova', 'messages': [{'role': 'me', 'text': 'hi'}]}

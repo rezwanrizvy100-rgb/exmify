@@ -35,6 +35,7 @@ class Post(models.Model):
     image = models.BinaryField(null=True, blank=True)
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='+')
     created = models.DateTimeField(auto_now_add=True)
+    story = models.BooleanField(default=False)  # disappears after a day
 
     def __str__(self):
         return self.text[:60]
