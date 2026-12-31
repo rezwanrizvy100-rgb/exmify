@@ -1,4 +1,6 @@
 // Study plan: weekly calendar, spaced repetition, forgetting curve. Stored in this browser only.
+import { api } from './api.js';
+
 const $ = (id) => document.getElementById(id);
 const KEY = 'exmify:study';
 const SUBJECTS = ['Physics', 'Chemistry', 'Higher Math', 'Biology', 'Bangla', 'English', 'ICT', 'Test', 'Revision'];
@@ -21,7 +23,7 @@ try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /*
 let selected = null;
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { $('alertNote').textContent = 'This browser is not saving your plan.'; }
+  try { localStorage.setItem(KEY, JSON.stringify(data)); syncPush(); } catch { $('alertNote').textContent = 'This browser is not saving your plan.'; }
 }
 
 function el(tag, props = {}, ...children) {
@@ -108,12 +110,49 @@ async function alertIfDue() {
   } catch { /* the list on this page still shows them */ }
 }
 
+// ---------- notifications when EXMIFY is closed ----------
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+const subscription = async () => (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()) || null;
+
+async function sendPlan(sub, test = false) {
+  return api('/api/push/', { subscription: sub.toJSON(), dates: data.topics.map((t) => t.next).filter(Boolean), test });
+}
+
+let syncTimer;
+function syncPush() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const sub = await subscription();
+      if (sub) await sendPlan(sub);
+    } catch { /* tried again the next time the page is used */ }
+  }, 800);
+}
+
+async function subscribePush() {
+  const { key } = await api('/api/push/');
+  if (!key) throw new Error('Notifications are not set up on the server yet.');
+  const worker = await navigator.serviceWorker.ready;
+  await (await worker.pushManager.getSubscription())?.unsubscribe();
+  const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const sub = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+  return sendPlan(sub, true);
+}
+
 $('alerts').onclick = async () => {
-  if (!globalThis.Notification) { $('alertNote').textContent = 'This browser has no alerts. Use the phone calendar button below.'; return; }
-  const answer = await Notification.requestPermission();
-  $('alertNote').textContent = answer === 'granted'
-    ? 'Alerts are on while EXMIFY is open. For alerts when it is closed, use the phone calendar button.'
-    : 'Alerts are blocked. Allow notifications in your browser settings.';
+  const note = (text) => { $('alertNote').textContent = text; };
+  if (isIOS && !installed) { note('On iPhone or iPad, first tap "Install app" (add to Home Screen), open EXMIFY from there, then turn on alerts.'); return; }
+  if (!globalThis.Notification || !('PushManager' in window)) { note('This browser has no alerts. Use the phone calendar button below.'); return; }
+  if ((await Notification.requestPermission()) !== 'granted') { note('Alerts are blocked. Allow notifications in your browser settings.'); return; }
+  note('Turning on alerts...');
+  try {
+    const answer = await subscribePush();
+    note(answer.test_sent ? 'Alerts are on. A test notification is on its way.' : 'Alerts are on.');
+  } catch (error) {
+    note(error.status === 403 ? 'Log in first, then turn on alerts.' : error.message || 'Could not turn on alerts.');
+  }
   data.notified = '';
   alertIfDue();
 };
@@ -247,6 +286,7 @@ $('remove').onclick = () => {
 drawWeek();
 drawPriority();
 render();
+syncPush();
 setInterval(drawTimer, 500);
 let shownDay = today();
 setInterval(() => { if (today() !== shownDay) { shownDay = today(); drawWeek(); drawDue(); drawGraph(); } alertIfDue(); }, 60000);

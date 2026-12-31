@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.urls import path, re_path
 from django.views.static import serve
 
-from core import competition, custom, views
+from core import competition, custom, push, views
 from social import friends_api as social_views, posts
 
 # Some Windows PCs send .js with the wrong type, which breaks ES modules.
@@ -45,6 +45,8 @@ urlpatterns = [
     path('api/social/add/', social_views.add_friend),
     path('api/social/accept/', social_views.accept_friend),
     path('api/social/remove/', social_views.remove_friend),
+    path('api/push/', push.push),
+    path('api/push/send/', push.push_send),
     path('api/exams/', views.exam_list),
     path('api/custom-exam/', custom.custom_exam),
     path('api/exams/<int:exam_id>/', views.exam_detail),

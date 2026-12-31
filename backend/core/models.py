@@ -212,3 +212,13 @@ class ExamSchedule(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class PushSubscription(models.Model):
+    """One device that asked for recall notifications."""
+    user = models.ForeignKey(Student, on_delete=models.CASCADE)
+    endpoint = models.CharField(max_length=700, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    dates = models.JSONField(default=list)  # next review day of each topic
+    last_sent = models.DateField(null=True, blank=True)

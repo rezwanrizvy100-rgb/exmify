@@ -33,3 +33,5 @@
   .xn-tabs a[aria-current="page"] { color: #1677ff; }
   body { padding-bottom: 64px; }
 }
+
+@media (max-width: 720px) { :root { --fab-gap: 64px; } }

@@ -1,0 +1,15 @@
+name: Daily notifications
+on:
+  schedule:
+    - cron: '0 12 * * *'   # 6 pm in Bangladesh
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask EXMIFY to send due reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: >
+          curl --fail-with-body --max-time 120 --retry 3 --retry-delay 30 --retry-all-errors
+          -X POST -H "Authorization: Bearer $CRON_SECRET" https://exmify-fjf1.onrender.com/api/push/send/
