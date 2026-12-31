@@ -3,8 +3,8 @@ import { api } from './api.js';
 const $ = (id) => document.getElementById(id);
 const DEFAULT = 'assets/images/default-avatar.svg';
 const AI_FACE = 'assets/images/exmify-icon.svg';
-const REACTIONS = { like: ['thumbs-up', 'Like'], love: ['heart', 'Love'], haha: ['face-laugh-squint', 'Haha'],
-  wow: ['face-surprise', 'Wow'], proud: ['hands-clapping', 'Proud'] };
+const REACTIONS = { like: ['thumbs-up', 'Like'], love: ['heart', 'Love'], haha: ['fire', 'Fire'],
+  wow: ['lightbulb', 'Insightful'], proud: ['hands-clapping', 'Proud'] };
 
 // textContent only, so nothing a student types can run as code.
 function make(tag, props = {}, ...children) {
